@@ -1,0 +1,189 @@
+{
+  "deployment_roster": {
+    "side": "red",
+    "faction": "Stormcast Eternals",
+    "source": "SCE-4, local 5 \u00d7 2000 dossier, November 2026 Battle Profiles, deployment-only transcription",
+    "units": [
+      {
+        "id": "u1",
+        "name": "Krondys, Son of Dracothion",
+        "model_count": 1,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 1,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u2",
+        "name": "Praetors",
+        "model_count": 3,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 3,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u3",
+        "name": "Vanguard-Raptors with Longstrike Crossbows",
+        "model_count": 6,
+        "groups": [
+          {
+            "id": "champion",
+            "count": 1,
+            "base_variant": "champion",
+            "roles": [
+              "Champion"
+            ],
+            "weapons": []
+          },
+          {
+            "id": "rank",
+            "count": 5,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u4",
+        "name": "Vanguard-Palladors with Starstrike Javelins",
+        "model_count": 3,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 3,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u5",
+        "name": "Lord-Aquilor",
+        "model_count": 1,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 1,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u6",
+        "name": "Vanguard-Raptors with Hurricane Crossbows",
+        "model_count": 6,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 6,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u7",
+        "name": "Aetherwings",
+        "model_count": 3,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 3,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u8",
+        "name": "Knight-Relictor",
+        "model_count": 1,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 1,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u9",
+        "name": "Vigilors",
+        "model_count": 5,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 5,
+            "weapons": []
+          }
+        ]
+      }
+    ]
+  },
+  "faction_terrain": [
+    {
+      "id": "red:terrain",
+      "side": "red",
+      "name": "Stormreach Portal",
+      "kind": "stormreach_portal",
+      "footprint_source": "approximate",
+      "max_health": 8,
+      "save": 4,
+      "keywords": [
+        "FACTION TERRAIN",
+        "ORDER",
+        "STORMCAST ETERNALS"
+      ],
+      "impassable": true,
+      "pass_across": false,
+      "footprint": [
+        [
+          -2.5,
+          -1.5
+        ],
+        [
+          2.5,
+          -1.5
+        ],
+        [
+          2.5,
+          1.5
+        ],
+        [
+          -2.5,
+          1.5
+        ]
+      ]
+    }
+  ],
+  "points": 1980,
+  "deployment_drops": [
+    {
+      "name": "General's Regiment",
+      "unit_ids": [
+        "u1",
+        "u2",
+        "u3",
+        "u4"
+      ]
+    },
+    {
+      "name": "Regiment 1",
+      "unit_ids": [
+        "u5",
+        "u6",
+        "u7"
+      ]
+    },
+    {
+      "name": "Regiment 2",
+      "unit_ids": [
+        "u8",
+        "u9"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,853 @@
+{
+  "into_the_fire": {
+    "id": "into_the_fire",
+    "name": "Into the Fire",
+    "number": 1,
+    "table": 1,
+    "board": {
+      "width": 60.0,
+      "height": 44.0
+    },
+    "attacker_territory": [
+      [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          13.636,
+          0.0
+        ],
+        [
+          13.636,
+          11.733
+        ],
+        [
+          30.0,
+          11.733
+        ],
+        [
+          30.0,
+          32.267
+        ],
+        [
+          0.0,
+          32.267
+        ]
+      ]
+    ],
+    "defender_territory": [
+      [
+        [
+          60.0,
+          11.733
+        ],
+        [
+          30.0,
+          11.733
+        ],
+        [
+          30.0,
+          32.267
+        ],
+        [
+          46.364,
+          32.267
+        ],
+        [
+          46.364,
+          44.0
+        ],
+        [
+          60.0,
+          44.0
+        ]
+      ]
+    ],
+    "objectives": [
+      {
+        "index": 1,
+        "kind": "Sun Seekers",
+        "center": [
+          30.0,
+          5.573
+        ]
+      },
+      {
+        "index": 2,
+        "kind": "Golden Lions",
+        "center": [
+          15.0,
+          22.0
+        ]
+      },
+      {
+        "index": 3,
+        "kind": "Scions of the Comet",
+        "center": [
+          30.0,
+          22.0
+        ]
+      },
+      {
+        "index": 4,
+        "kind": "Golden Lions",
+        "center": [
+          45.0,
+          22.0
+        ]
+      },
+      {
+        "index": 5,
+        "kind": "Heldenhain",
+        "center": [
+          30.0,
+          38.427
+        ]
+      }
+    ],
+    "terrain_markers": [
+      {
+        "code": "O",
+        "center": [
+          15.0,
+          5.133
+        ]
+      },
+      {
+        "code": "O",
+        "center": [
+          36.818,
+          9.533
+        ]
+      },
+      {
+        "code": "O",
+        "center": [
+          23.182,
+          34.467
+        ]
+      },
+      {
+        "code": "O",
+        "center": [
+          45.0,
+          38.867
+        ]
+      },
+      {
+        "code": "P",
+        "center": [
+          51.136,
+          16.133
+        ]
+      },
+      {
+        "code": "P",
+        "center": [
+          8.864,
+          27.867
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          22.5,
+          16.133
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          37.5,
+          27.867
+        ]
+      }
+    ],
+    "terrain_counts": {
+      "O": 4,
+      "P": 2,
+      "W": 2
+    }
+  },
+  "bloodstained_coasts": {
+    "id": "bloodstained_coasts",
+    "name": "Bloodstained Coasts",
+    "number": 2,
+    "table": 1,
+    "board": {
+      "width": 60.0,
+      "height": 44.0
+    },
+    "attacker_territory": [
+      [
+        [
+          15.0,
+          0.0
+        ],
+        [
+          60.0,
+          0.0
+        ],
+        [
+          60.0,
+          22.0
+        ],
+        [
+          15.0,
+          22.0
+        ]
+      ]
+    ],
+    "defender_territory": [
+      [
+        [
+          15.0,
+          22.0
+        ],
+        [
+          60.0,
+          22.0
+        ],
+        [
+          60.0,
+          44.0
+        ],
+        [
+          15.0,
+          44.0
+        ]
+      ]
+    ],
+    "objectives": [
+      {
+        "index": 1,
+        "kind": "Sun Seekers",
+        "center": [
+          30.0,
+          16.133
+        ]
+      },
+      {
+        "index": 2,
+        "kind": "Golden Lions",
+        "center": [
+          45.0,
+          11.0
+        ]
+      },
+      {
+        "index": 3,
+        "kind": "Scions of the Comet",
+        "center": [
+          15.0,
+          22.0
+        ]
+      },
+      {
+        "index": 4,
+        "kind": "Heldenhain",
+        "center": [
+          45.0,
+          22.0
+        ]
+      },
+      {
+        "index": 5,
+        "kind": "Sun Seekers",
+        "center": [
+          30.0,
+          27.867
+        ]
+      },
+      {
+        "index": 6,
+        "kind": "Golden Lions",
+        "center": [
+          45.0,
+          33.0
+        ]
+      }
+    ],
+    "terrain_markers": [
+      {
+        "code": "O",
+        "center": [
+          29.318,
+          5.867
+        ]
+      },
+      {
+        "code": "O",
+        "center": [
+          29.318,
+          38.867
+        ]
+      },
+      {
+        "code": "P",
+        "center": [
+          8.182,
+          22.0
+        ]
+      },
+      {
+        "code": "P",
+        "center": [
+          22.5,
+          22.0
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          15.0,
+          11.0
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          36.818,
+          22.0
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          51.818,
+          22.0
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          15.0,
+          33.0
+        ]
+      }
+    ],
+    "terrain_counts": {
+      "O": 2,
+      "P": 2,
+      "W": 4
+    }
+  },
+  "avalanche_of_ash": {
+    "id": "avalanche_of_ash",
+    "name": "Avalanche of Ash",
+    "number": 3,
+    "table": 1,
+    "board": {
+      "width": 60.0,
+      "height": 44.0
+    },
+    "attacker_territory": [
+      [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          30.0,
+          0.0
+        ],
+        [
+          30.0,
+          32.267
+        ],
+        [
+          0.0,
+          32.267
+        ]
+      ]
+    ],
+    "defender_territory": [
+      [
+        [
+          30.0,
+          11.733
+        ],
+        [
+          60.0,
+          11.733
+        ],
+        [
+          60.0,
+          44.0
+        ],
+        [
+          30.0,
+          44.0
+        ]
+      ]
+    ],
+    "objectives": [
+      {
+        "index": 1,
+        "kind": "Golden Lions",
+        "center": [
+          15.0,
+          11.147
+        ]
+      },
+      {
+        "index": 2,
+        "kind": "Heldenhain",
+        "center": [
+          30.0,
+          11.147
+        ]
+      },
+      {
+        "index": 3,
+        "kind": "Sun Seekers",
+        "center": [
+          45.0,
+          11.147
+        ]
+      },
+      {
+        "index": 4,
+        "kind": "Sun Seekers",
+        "center": [
+          15.0,
+          32.853
+        ]
+      },
+      {
+        "index": 5,
+        "kind": "Scions of the Comet",
+        "center": [
+          30.0,
+          32.853
+        ]
+      },
+      {
+        "index": 6,
+        "kind": "Golden Lions",
+        "center": [
+          45.0,
+          32.853
+        ]
+      }
+    ],
+    "terrain_markers": [
+      {
+        "code": "O",
+        "center": [
+          22.5,
+          5.427
+        ]
+      },
+      {
+        "code": "O",
+        "center": [
+          37.5,
+          38.573
+        ]
+      },
+      {
+        "code": "P",
+        "center": [
+          36.818,
+          5.573
+        ]
+      },
+      {
+        "code": "P",
+        "center": [
+          23.182,
+          38.427
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          7.5,
+          22.0
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          21.818,
+          22.0
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          38.182,
+          22.0
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          52.5,
+          22.0
+        ]
+      }
+    ],
+    "terrain_counts": {
+      "O": 2,
+      "P": 2,
+      "W": 4
+    }
+  },
+  "whats_yours_is_ours": {
+    "id": "whats_yours_is_ours",
+    "name": "What's Yours is Ours",
+    "number": 5,
+    "table": 1,
+    "board": {
+      "width": 60.0,
+      "height": 44.0
+    },
+    "attacker_territory": [
+      [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          30.0,
+          0.0
+        ],
+        [
+          30.0,
+          22.0
+        ],
+        [
+          0.0,
+          22.0
+        ]
+      ],
+      [
+        [
+          46.364,
+          0.0
+        ],
+        [
+          60.0,
+          0.0
+        ],
+        [
+          60.0,
+          11.733
+        ],
+        [
+          46.364,
+          11.733
+        ]
+      ]
+    ],
+    "defender_territory": [
+      [
+        [
+          0.0,
+          22.0
+        ],
+        [
+          30.0,
+          22.0
+        ],
+        [
+          30.0,
+          44.0
+        ],
+        [
+          0.0,
+          44.0
+        ]
+      ],
+      [
+        [
+          46.364,
+          32.267
+        ],
+        [
+          60.0,
+          32.267
+        ],
+        [
+          60.0,
+          44.0
+        ],
+        [
+          46.364,
+          44.0
+        ]
+      ]
+    ],
+    "objectives": [
+      {
+        "index": 1,
+        "kind": "Sun Seekers",
+        "center": [
+          44.591,
+          11.733
+        ]
+      },
+      {
+        "index": 2,
+        "kind": "Golden Lions",
+        "center": [
+          15.0,
+          22.0
+        ]
+      },
+      {
+        "index": 3,
+        "kind": "Scions of the Comet",
+        "center": [
+          30.0,
+          22.0
+        ]
+      },
+      {
+        "index": 4,
+        "kind": "Golden Lions",
+        "center": [
+          45.0,
+          22.0
+        ]
+      },
+      {
+        "index": 5,
+        "kind": "Sun Seekers",
+        "center": [
+          44.591,
+          33.0
+        ]
+      }
+    ],
+    "terrain_markers": [
+      {
+        "code": "W",
+        "center": [
+          6.818,
+          22.0
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          15.0,
+          11.0
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          15.0,
+          33.0
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          36.818,
+          22.0
+        ]
+      },
+      {
+        "code": "P",
+        "center": [
+          22.5,
+          22.0
+        ]
+      },
+      {
+        "code": "P",
+        "center": [
+          53.045,
+          22.0
+        ]
+      },
+      {
+        "code": "O",
+        "center": [
+          37.5,
+          5.28
+        ]
+      },
+      {
+        "code": "O",
+        "center": [
+          37.5,
+          38.72
+        ]
+      }
+    ],
+    "terrain_counts": {
+      "O": 2,
+      "P": 2,
+      "W": 4
+    }
+  },
+  "warped_ruins": {
+    "id": "warped_ruins",
+    "name": "Warped Ruins",
+    "number": 7,
+    "table": 2,
+    "board": {
+      "width": 60.0,
+      "height": 44.0
+    },
+    "attacker_territory": [
+      [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          60.0,
+          0.0
+        ],
+        [
+          60.0,
+          22.0
+        ],
+        [
+          0.0,
+          22.0
+        ]
+      ]
+    ],
+    "defender_territory": [
+      [
+        [
+          0.0,
+          22.0
+        ],
+        [
+          60.0,
+          22.0
+        ],
+        [
+          60.0,
+          44.0
+        ],
+        [
+          0.0,
+          44.0
+        ]
+      ]
+    ],
+    "objectives": [
+      {
+        "index": 1,
+        "kind": "Sun Seekers",
+        "center": [
+          22.5,
+          11.0
+        ]
+      },
+      {
+        "index": 2,
+        "kind": "Golden Lions",
+        "center": [
+          37.5,
+          11.0
+        ]
+      },
+      {
+        "index": 3,
+        "kind": "Heldenhain",
+        "center": [
+          15.0,
+          22.0
+        ]
+      },
+      {
+        "index": 4,
+        "kind": "Scions of the Comet",
+        "center": [
+          45.0,
+          22.0
+        ]
+      },
+      {
+        "index": 5,
+        "kind": "Golden Lions",
+        "center": [
+          22.5,
+          33.0
+        ]
+      },
+      {
+        "index": 6,
+        "kind": "Sun Seekers",
+        "center": [
+          37.5,
+          33.0
+        ]
+      }
+    ],
+    "terrain_markers": [
+      {
+        "code": "O",
+        "center": [
+          10.227,
+          11.587
+        ]
+      },
+      {
+        "code": "O",
+        "center": [
+          10.227,
+          33.293
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          49.5,
+          11.44
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          7.5,
+          22.147
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          23.045,
+          21.267
+        ]
+      },
+      {
+        "code": "W",
+        "center": [
+          49.773,
+          33.293
+        ]
+      },
+      {
+        "code": "P",
+        "center": [
+          37.364,
+          22.147
+        ]
+      },
+      {
+        "code": "P",
+        "center": [
+          53.727,
+          22.293
+        ]
+      }
+    ],
+    "terrain_counts": {
+      "O": 2,
+      "P": 2,
+      "W": 4
+    }
+  }
+}

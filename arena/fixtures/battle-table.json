@@ -1,0 +1,23 @@
+{
+  "width": 60,
+  "height": 44,
+  "obstacles": [
+    {"name": "Low wall", "vertices": [[12, 18], [17, 18], [17, 19], [12, 19]]},
+    {"name": "Ruins", "vertices": [[26, 27], [32, 27], [32, 34], [29, 34], [29, 30], [26, 30]]}
+  ],
+  "terrain": [
+    {"id": "Flat platform", "kind": "platform", "elevation": 1.5, "cover": true,
+     "vertices": [[18, 20], [23, 20], [23, 24], [18, 24]]},
+    {"id": "Unstable ridge", "kind": "unstable", "height": 1.75,
+     "vertices": [[25, 16], [27, 16], [27, 20], [25, 20]]},
+    {"id": "Narrow ledge", "kind": "area", "height": 0.75, "no_stop": true,
+     "vertices": [[27, 16], [28, 16], [28, 20], [27, 20]]},
+    {"id": "Woodland base", "kind": "area", "height": 1, "cover": true, "obscuring": true,
+     "vertices": [[27, 10], [33, 10], [33, 14], [27, 14]]}
+  ],
+  "objectives": [
+    {"id": "O1", "center": [22, 22], "radius": 3.5},
+    {"id": "O2", "center": [38, 22], "radius": 3.5},
+    {"id": "O3", "center": [30, 12], "radius": 3.5}
+  ]
+}

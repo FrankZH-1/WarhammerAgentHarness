@@ -1,0 +1,253 @@
+{
+  "width": 60.0,
+  "height": 44.0,
+  "terrain": [
+    {
+      "id": "W-1",
+      "vertices": [
+        [
+          8.318,
+          20.8
+        ],
+        [
+          8.318,
+          23.2
+        ],
+        [
+          5.318,
+          23.2
+        ],
+        [
+          5.318,
+          20.8
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": true
+    },
+    {
+      "id": "W-2",
+      "vertices": [
+        [
+          16.5,
+          9.8
+        ],
+        [
+          16.5,
+          12.2
+        ],
+        [
+          13.5,
+          12.2
+        ],
+        [
+          13.5,
+          9.8
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": true
+    },
+    {
+      "id": "W-3",
+      "vertices": [
+        [
+          16.5,
+          31.8
+        ],
+        [
+          16.5,
+          34.2
+        ],
+        [
+          13.5,
+          34.2
+        ],
+        [
+          13.5,
+          31.8
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": true
+    },
+    {
+      "id": "W-4",
+      "vertices": [
+        [
+          38.318,
+          20.8
+        ],
+        [
+          38.318,
+          23.2
+        ],
+        [
+          35.318,
+          23.2
+        ],
+        [
+          35.318,
+          20.8
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": true
+    },
+    {
+      "id": "P-5",
+      "vertices": [
+        [
+          24.0,
+          20.8
+        ],
+        [
+          24.0,
+          23.2
+        ],
+        [
+          21.0,
+          23.2
+        ],
+        [
+          21.0,
+          20.8
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": false
+    },
+    {
+      "id": "P-6",
+      "vertices": [
+        [
+          54.545,
+          20.8
+        ],
+        [
+          54.545,
+          23.2
+        ],
+        [
+          51.545,
+          23.2
+        ],
+        [
+          51.545,
+          20.8
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": false
+    },
+    {
+      "id": "O-7",
+      "vertices": [
+        [
+          38.6,
+          4.28
+        ],
+        [
+          38.6,
+          6.28
+        ],
+        [
+          36.4,
+          6.28
+        ],
+        [
+          36.4,
+          4.28
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": false
+    },
+    {
+      "id": "O-8",
+      "vertices": [
+        [
+          38.6,
+          37.72
+        ],
+        [
+          38.6,
+          39.72
+        ],
+        [
+          36.4,
+          39.72
+        ],
+        [
+          36.4,
+          37.72
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": false
+    }
+  ],
+  "objectives": [
+    {
+      "id": "O1",
+      "center": [
+        44.591,
+        11.733
+      ],
+      "marker_diameter_mm": 40.0,
+      "contest_range_inches": 3.0
+    },
+    {
+      "id": "O2",
+      "center": [
+        15.0,
+        22.0
+      ],
+      "marker_diameter_mm": 40.0,
+      "contest_range_inches": 3.0
+    },
+    {
+      "id": "O3",
+      "center": [
+        30.0,
+        22.0
+      ],
+      "marker_diameter_mm": 40.0,
+      "contest_range_inches": 3.0
+    },
+    {
+      "id": "O4",
+      "center": [
+        45.0,
+        22.0
+      ],
+      "marker_diameter_mm": 40.0,
+      "contest_range_inches": 3.0
+    },
+    {
+      "id": "O5",
+      "center": [
+        44.591,
+        33.0
+      ],
+      "marker_diameter_mm": 40.0,
+      "contest_range_inches": 3.0
+    }
+  ]
+}

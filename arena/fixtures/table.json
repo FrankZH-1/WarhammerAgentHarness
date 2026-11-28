@@ -1,0 +1,13 @@
+{
+  "width": 60,
+  "height": 44,
+  "obstacles": [
+    {"name": "Low wall", "vertices": [[12, 18], [17, 18], [17, 19], [12, 19]]},
+    {"name": "Ruins", "vertices": [[26, 27], [32, 27], [32, 34], [29, 34], [29, 30], [26, 30]]}
+  ],
+  "objectives": [
+    {"id": "O1", "center": [22, 22], "radius": 3.5},
+    {"id": "O2", "center": [38, 22], "radius": 3.5},
+    {"id": "O3", "center": [30, 12], "radius": 3.5}
+  ]
+}

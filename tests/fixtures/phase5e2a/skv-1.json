@@ -1,0 +1,209 @@
+{
+  "deployment_roster": {
+    "side": "blue",
+    "faction": "Skaven",
+    "source": "SKV-1, local 5 \u00d7 2000 dossier, November 2026 Battle Profiles, deployment-only transcription",
+    "units": [
+      {
+        "id": "u1",
+        "name": "Grey Seer on Screaming Bell",
+        "model_count": 1,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 1,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u2",
+        "name": "Clanrats",
+        "model_count": 40,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 40,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u3",
+        "name": "Clanrats",
+        "model_count": 20,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 20,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u4",
+        "name": "Stormvermin",
+        "model_count": 20,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 20,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u5",
+        "name": "Clawlord",
+        "model_count": 1,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 1,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u6",
+        "name": "Lord Skreech Verminking",
+        "model_count": 1,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 1,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u7",
+        "name": "Clanrats",
+        "model_count": 20,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 20,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u8",
+        "name": "Warplock Jezzails",
+        "model_count": 6,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 6,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u9",
+        "name": "Grey Seer",
+        "model_count": 1,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 1,
+            "weapons": []
+          }
+        ]
+      },
+      {
+        "id": "u10",
+        "name": "Doom-Flayers",
+        "model_count": 2,
+        "groups": [
+          {
+            "id": "rank",
+            "count": 2,
+            "weapons": []
+          }
+        ]
+      }
+    ]
+  },
+  "faction_terrain": [
+    {
+      "id": "blue:terrain",
+      "side": "blue",
+      "name": "Gnawhole",
+      "kind": "gnawhole",
+      "footprint_source": "approximate",
+      "max_health": 6,
+      "save": 4,
+      "keywords": [
+        "FACTION TERRAIN",
+        "CHAOS",
+        "SKAVEN"
+      ],
+      "impassable": false,
+      "pass_across": true,
+      "footprint": [
+        [
+          -2.4,
+          -2.5
+        ],
+        [
+          2.2,
+          -2.5
+        ],
+        [
+          3,
+          -1.25
+        ],
+        [
+          3,
+          1.25
+        ],
+        [
+          2.4,
+          2.5
+        ],
+        [
+          -2.2,
+          2.5
+        ],
+        [
+          -3,
+          1.25
+        ],
+        [
+          -3,
+          -1.25
+        ]
+      ]
+    }
+  ],
+  "points": 2000,
+  "deployment_drops": [
+    {
+      "name": "General's Regiment",
+      "unit_ids": [
+        "u1",
+        "u2",
+        "u3",
+        "u4",
+        "u5"
+      ]
+    },
+    {
+      "name": "Regiment 1",
+      "unit_ids": [
+        "u6",
+        "u7",
+        "u8"
+      ]
+    },
+    {
+      "name": "Regiment 2",
+      "unit_ids": [
+        "u9",
+        "u10"
+      ]
+    }
+  ]
+}

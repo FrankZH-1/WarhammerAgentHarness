@@ -1,0 +1,12 @@
+[
+  {
+    "id": "R1", "side": "red", "position": [14, 22], "radius": 0.65,
+    "move": 8, "max_health": 4, "control": 2, "save": 4,
+    "weapon": {"range": 12, "attacks": 5, "hit": 3, "wound": 3, "damage": 2}
+  },
+  {
+    "id": "R2", "side": "red", "position": [15, 27], "radius": 0.65,
+    "move": 6, "max_health": 3, "control": 1, "save": 5,
+    "weapon": {"range": 9, "attacks": 2, "hit": 4, "wound": 4, "damage": 1}
+  }
+]

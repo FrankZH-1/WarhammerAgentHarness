@@ -1,0 +1,54 @@
+<Panel id="arena_hud" width="660" height="164" rectAlignment="UpperCenter"
+       offsetXY="0 -56" color="#202A2BF5">
+    <Text id="arena_score" rectAlignment="UpperCenter" offsetXY="0 -4" width="645" height="26"
+          fontSize="19" color="#FFFFFF">西格玛时代 · 桌面战局推演</Text>
+    <Text id="arena_caption" rectAlignment="UpperCenter" offsetXY="0 -32" width="638" height="24"
+          fontSize="15" color="#F2DB9B">等待本地规则引擎连接...</Text>
+    <Text id="arena_health" rectAlignment="UpperCenter" offsetXY="0 -56" width="638" height="21"
+          fontSize="14" color="#E4EFEF"></Text>
+    <Text id="arena_status" rectAlignment="UpperCenter" offsetXY="0 -78" width="638" height="20"
+          fontSize="13" color="#E4EFEF"></Text>
+    <Button onClick="followCamera" rectAlignment="LowerCenter" offsetXY="-180 34"
+            width="168" height="24" fontSize="14">跟随导演镜头</Button>
+    <Button onClick="freeCamera" rectAlignment="LowerCenter" offsetXY="0 34"
+            width="168" height="24" fontSize="14">自由镜头</Button>
+    <Button onClick="overviewCamera" rectAlignment="LowerCenter" offsetXY="180 34"
+            width="168" height="24" fontSize="14">全局俯瞰</Button>
+    <Button id="arena_play_pause" onClick="togglePause" rectAlignment="LowerCenter" offsetXY="-246 4"
+            width="112" height="24" fontSize="13">暂停</Button>
+    <Button id="arena_step" onClick="stepPlayback" rectAlignment="LowerCenter" offsetXY="-126 4"
+            width="112" height="24" fontSize="13">单步 +1</Button>
+    <Button id="arena_slower" onClick="slowerPlayback" rectAlignment="LowerCenter" offsetXY="-12 4"
+            width="96" height="24" fontSize="13">减速</Button>
+    <Text id="arena_pace" rectAlignment="LowerCenter" offsetXY="112 4" width="136" height="24"
+          fontSize="13" color="#F2DB9B">播放 | 0.45秒</Text>
+    <Button id="arena_faster" onClick="fasterPlayback" rectAlignment="LowerCenter" offsetXY="246 4"
+            width="112" height="24" fontSize="13">加速</Button>
+</Panel>
+<Panel id="arena_actions" active="false" width="660" height="152" rectAlignment="LowerCenter"
+       offsetXY="0 18" color="#202A2BF5">
+    <Text id="arena_window" rectAlignment="UpperCenter" offsetXY="0 -4" width="645" height="26"
+          fontSize="15" color="#FFFFFF">请选择行动</Text>
+    <Button id="arena_choice_1" onClick="chooseAction" rectAlignment="UpperCenter"
+            offsetXY="-216 -33" width="206" height="25" fontSize="12">选项 1</Button>
+    <Button id="arena_choice_2" onClick="chooseAction" rectAlignment="UpperCenter"
+            offsetXY="0 -33" width="206" height="25" fontSize="12">选项 2</Button>
+    <Button id="arena_choice_3" onClick="chooseAction" rectAlignment="UpperCenter"
+            offsetXY="216 -33" width="206" height="25" fontSize="12">选项 3</Button>
+    <Button id="arena_choice_4" onClick="chooseAction" rectAlignment="UpperCenter"
+            offsetXY="-216 -63" width="206" height="25" fontSize="12">选项 4</Button>
+    <Button id="arena_choice_5" onClick="chooseAction" rectAlignment="UpperCenter"
+            offsetXY="0 -63" width="206" height="25" fontSize="12">选项 5</Button>
+    <Button id="arena_choice_6" onClick="chooseAction" rectAlignment="UpperCenter"
+            offsetXY="216 -63" width="206" height="25" fontSize="12">选项 6</Button>
+    <Button id="arena_choice_7" onClick="chooseAction" rectAlignment="UpperCenter"
+            offsetXY="-216 -93" width="206" height="25" fontSize="12">选项 7</Button>
+    <Button id="arena_choice_8" onClick="chooseAction" rectAlignment="UpperCenter"
+            offsetXY="0 -93" width="206" height="25" fontSize="12">选项 8</Button>
+    <Button id="arena_choice_9" onClick="chooseAction" rectAlignment="UpperCenter"
+            offsetXY="216 -93" width="206" height="25" fontSize="12">选项 9</Button>
+    <Text id="arena_selection" rectAlignment="LowerLeft" offsetXY="8 7" width="490" height="22"
+          fontSize="13" color="#F2DB9B"></Text>
+    <Button id="arena_custom_move" onClick="submitCustomMove" rectAlignment="LowerRight" offsetXY="-8 7"
+            width="146" height="22" fontSize="13">提交自定义移动</Button>
+</Panel>

@@ -1,0 +1,253 @@
+{
+  "width": 60.0,
+  "height": 44.0,
+  "terrain": [
+    {
+      "id": "O-1",
+      "vertices": [
+        [
+          16.1,
+          4.133
+        ],
+        [
+          16.1,
+          6.133
+        ],
+        [
+          13.9,
+          6.133
+        ],
+        [
+          13.9,
+          4.133
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": false
+    },
+    {
+      "id": "O-2",
+      "vertices": [
+        [
+          37.918,
+          8.533
+        ],
+        [
+          37.918,
+          10.533
+        ],
+        [
+          35.717999999999996,
+          10.533
+        ],
+        [
+          35.717999999999996,
+          8.533
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": false
+    },
+    {
+      "id": "O-3",
+      "vertices": [
+        [
+          24.282,
+          33.467
+        ],
+        [
+          24.282,
+          35.467
+        ],
+        [
+          22.081999999999997,
+          35.467
+        ],
+        [
+          22.081999999999997,
+          33.467
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": false
+    },
+    {
+      "id": "O-4",
+      "vertices": [
+        [
+          46.1,
+          37.867
+        ],
+        [
+          46.1,
+          39.867
+        ],
+        [
+          43.9,
+          39.867
+        ],
+        [
+          43.9,
+          37.867
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": false
+    },
+    {
+      "id": "P-5",
+      "vertices": [
+        [
+          52.636,
+          14.933
+        ],
+        [
+          52.636,
+          17.333
+        ],
+        [
+          49.636,
+          17.333
+        ],
+        [
+          49.636,
+          14.933
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": false
+    },
+    {
+      "id": "P-6",
+      "vertices": [
+        [
+          10.364,
+          26.667
+        ],
+        [
+          10.364,
+          29.067
+        ],
+        [
+          7.364000000000001,
+          29.067
+        ],
+        [
+          7.364000000000001,
+          26.667
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": false
+    },
+    {
+      "id": "W-7",
+      "vertices": [
+        [
+          24.0,
+          14.933
+        ],
+        [
+          24.0,
+          17.333
+        ],
+        [
+          21.0,
+          17.333
+        ],
+        [
+          21.0,
+          14.933
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": true
+    },
+    {
+      "id": "W-8",
+      "vertices": [
+        [
+          39.0,
+          26.667
+        ],
+        [
+          39.0,
+          29.067
+        ],
+        [
+          36.0,
+          29.067
+        ],
+        [
+          36.0,
+          26.667
+        ]
+      ],
+      "kind": "unstable",
+      "height": 1.5,
+      "cover": true,
+      "obscuring": true
+    }
+  ],
+  "objectives": [
+    {
+      "id": "O1",
+      "center": [
+        30.0,
+        5.573
+      ],
+      "marker_diameter_mm": 40.0,
+      "contest_range_inches": 3.0
+    },
+    {
+      "id": "O2",
+      "center": [
+        15.0,
+        22.0
+      ],
+      "marker_diameter_mm": 40.0,
+      "contest_range_inches": 3.0
+    },
+    {
+      "id": "O3",
+      "center": [
+        30.0,
+        22.0
+      ],
+      "marker_diameter_mm": 40.0,
+      "contest_range_inches": 3.0
+    },
+    {
+      "id": "O4",
+      "center": [
+        45.0,
+        22.0
+      ],
+      "marker_diameter_mm": 40.0,
+      "contest_range_inches": 3.0
+    },
+    {
+      "id": "O5",
+      "center": [
+        30.0,
+        38.427
+      ],
+      "marker_diameter_mm": 40.0,
+      "contest_range_inches": 3.0
+    }
+  ]
+}
