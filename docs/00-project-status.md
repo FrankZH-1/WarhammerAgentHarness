@@ -1,0 +1,63 @@
+# 当前工程基线
+
+2026-11-28。本地最高规则与回放版本为 **v13**。常规 `match` 默认规则仍是 **v9**，`abilities compile` 默认 **v10**。`phase5d.py` 是 v12 验收驱动，v13 在常规对局中由 `--rules 13` 显式启用。开工权限和跨模块决策见总索引及主线台账。[项目总索引](INDEX.md) · [主线台账](specs/engineering_playbook.md#main-ledger) · [工程交接回执](feedback/engineering_handover_2026-11-28.md)
+
+## 规则与回放版本
+
+| 回放头版本 | `ruleset` | 规则或数据基线 | 本地样本 |
+| --- | --- | --- | ---: |
+| v1 | 无此字段 | 单次移动、射击、反应和目标结算演示。现行 `demo` 写 v1。 | 1 |
+| v2 | `arena-short-match` | 红蓝各一玩家回合。现行 `match --short` 写 v2。 | 7 |
+| v3 | `arena-battle` | 早期五轮战斗及阶段状态机。 | 3 |
+| v4 | `arena-squad-battle` | 逐模小队与军表框架。 | 3 |
+| v5 | `arena-ability-battle` | 能力包、魔法及裁判接口。 | 3 |
+| v6 | `arena-formation-battle` | 逐模排阵、路线及伤亡选择。 | 2 |
+| v7 | `aos4-2026-11-movement` | AoS 移动、连贯性、接战和冲锋。 | 2 |
+| v8 | `aos4-2026-11-combat` | 核心战斗、通用指令、视线和战技。 | 10 |
+| v9 | `aos4-2026-11-advanced` | 分火、高阶反应、预备队与 Power Through。 | 1 |
+| v10 | `aos4-2026-11-season` | 原创赛季三图四卡、双回合规则、配置摘要。 | 3 |
+| v11 | `aos4-2026-11-warscrolls` | 战卷能力、祈祷、逐模重设、治疗。 | 1 |
+| v12 | `aos4-2026-11-formations-terrain` | 战团、派系地形、替换单位、强类型规则原语及显式伤害续接。 | 1 |
+| v13 | `aos4-2026-11-matchplay-foundation` | 随机攻击次数锁存、暴击选择、分分量 Ward、官方部署预检、Aqshy 五图六卡与专项规则修补。 | 11 |
+
+v3–v7 为现行 CLI 的存量读取版本。v8–v13 可由 `match --rules N` 新建，默认五轮。v10–v13 校验 `config_sha256`，v12／v13 额外校验审核能力包及初始派系地形。回放按既有命令和事件折叠，含已落盘的骰值和落点。[回放头与读取器](../arena/replay.py) · [历史阶段记录](history/README-phases-archive.md) · [v13 回执](feedback/v13_engineering_baseline.md)
+
+## 模块职责
+
+| 领域 | 入口与职责 |
+| --- | --- |
+| CLI 和场景 | [`__main__.py`](../arena/__main__.py) 分派子命令，[`match_cli.py`](../arena/match_cli.py) 负责配置、选手和统计，[`demo.py`](../arena/demo.py) 构造场景与导入对局。 |
+| 权威状态和事件 | [`model.py`](../arena/model.py) 定义状态、命令、事件和窗口，[`engine.py`](../arena/engine.py) 校验提交及应用事件，[`battle.py`](../arena/battle.py) 分派规则，[`live.py`](../arena/live.py) 驱动选手与正式对局。 |
+| 移动与排阵 | [`geometry.py`](../arena/geometry.py)、[`formation.py`](../arena/formation.py)、[`formation_solver.py`](../arena/formation_solver.py)、[`squadplay.py`](../arena/squadplay.py)、[`movement_v13.py`](../arena/movement_v13.py) 负责底盘、逐模路线、顺序占位、连贯、接战和移动排阵。[`move_preview.py`](../arena/move_preview.py) 提供候选预览及修复。 |
+| 战斗与魔法 | [`combat_v8.py`](../arena/combat_v8.py)、[`attack_v8.py`](../arena/attack_v8.py)、[`attack_math.py`](../arena/attack_math.py)、[`advanced_v9.py`](../arena/advanced_v9.py) 负责战斗、共享有效档案及预测、高阶反应和分火。另有 `magic.py`、`dice.py`、`casualties.py` 专管魔法骰、随机档案及拔模。 |
+| 战卷及派系地形 | [`warscroll_v11.py`](../arena/warscroll_v11.py)、[`primitives_v12.py`](../arena/primitives_v12.py)、[`damage_v12.py`](../arena/damage_v12.py)、[`terrain_v12.py`](../arena/terrain_v12.py)、`terrain_geometry.py`、`terrain_transit.py`、[`rules_v13.py`](../arena/rules_v13.py) 负责战卷、规则原语、伤害续接、派系地形及旧载荷兼容。 |
+| 军表和部署 | [`roster.py`](../arena/roster.py)、[`new_recruit.py`](../arena/new_recruit.py)、[`deployment_v13.py`](../arena/deployment_v13.py)、[`preflight.py`](../arena/preflight.py)、`judge.py` 负责原生／New Recruit 军表、部署和门禁、能力编译。夹具位于 [`arena/fixtures/`](../arena/fixtures/)。 |
+| 赛季与计分 | [`season_v10.py`](../arena/season_v10.py)、[`aqshy.py`](../arena/aqshy.py)、`aqshy_registry.py`、`aqshy_official.py`、`aqshy_cards.py`、`obscuring.py` 负责赛季地图、战术卡、Aqshy 窗口、遮蔽及计分。 |
+| AI 和观测 | [`agent.py`](../arena/agent.py)、[`tool_agent.py`](../arena/tool_agent.py)、`prompt.py`、[`tactics.py`](../arena/tactics.py)、`search_budget.py` 负责模型调用、提示和只读战术工具。通信与回放由 [`replay.py`](../arena/replay.py)、`spectator.py`、[`tts/`](../arena/tts/) 处理，`render.py`、`visuals.py`、`i18n.py` 负责图像及中文呈现。 |
+| 验收驱动 | `phase5a.py`–`phase5d.py`、`phase5e2b1.py`、`benchmark_3c3.py`、`benchmark_phase4.py`、`phase4_puzzles.py`、`scale_3c3.py` 保存专项复现入口。 |
+
+## 已复验
+
+- 全量自动化测试 **339/339 通过**，23 个测试文件，本次 14.748 秒。
+- 本地 v1–v13 **48/48 份 JSONL 复原通过**，本次 23.82 秒。其中 5 份是 Git 内测试夹具，43 份是本机 `output/` 的历史产物。新检出需保留或另行复制该目录才能复验全部 48 份。
+- 据专项回执，五场 2000 分对局共 7,035 条事件，终验双审计 `0 findings / 0 bugs / 0 obscuring exposures`。本次复原日志，专项重跑及审计结果沿用回执。[v13 修补回执](feedback/stress_2000pt_bugfix_feedback.md) · [专项终验](specs/stress_2000pt_dossier.md)
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python - <<'PY'
+from pathlib import Path
+from arena.replay import restore
+
+paths = [p for root in ("tests", "output") for p in sorted(Path(root).rglob("*.jsonl"))]
+for path in paths:
+    restore(path)
+print(f"{len(paths)} replays OK")
+PY
+```
+
+## 已知未决事项
+
+- **TTS 实机。** 3C3 有 33 模五轮和 120 模实机播通记录。v13 M2 实机只核实开局校准与暂停态，完整五轮实机播放待复核。1,694 步干跑与 TCP 环回有独立证据，20 种 Aqshy 事件仍缺专属中文字幕。专项排期暂缓。[工程回执](feedback/engineering_handover_2026-11-28.md)
+- **数据覆盖。** 2000 分实际输入为 New Recruit 格式夹具，官方网页原始导出兼容还需取证。Aqshy 已落地五张详图，其余七图进入 Phase 6A-M，特殊战卷和其余战团仍按 Phase 6 分片。[专项总案](specs/stress_2000pt_dossier.md) · [Phase 6 路线](specs/phase6_architecture.md#phase6-roadmap)
+- **底座与性能。** v14、目录、补丁和独立审计器已冻结待开工。v13 的递归配置投影仍需冻结。M5 移动菜单优化后的端到端收益待实测。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [Phase 6 评估](feedback/p6_eval_1_answer.md)
+- **AI 的验证口径。** Phase 4 最终补丁的同版双向付费镜像待复验。v12／v13 的付费 `ai`／`tool-ai` 实战缺证。BrainAgent B1 尚未授权。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [BrainAgent 评估](handoffs/brain-agent-eval.md)
