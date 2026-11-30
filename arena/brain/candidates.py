@@ -10,7 +10,7 @@ from uuid import uuid4
 from shapely.geometry import LineString, Point as GeoPoint
 from shapely.ops import unary_union
 
-from .. import advanced_v9, attack_math, move_preview, terrain_v12, warscroll_v11
+from .. import advanced_v9, attack_math, move_preview, season_v10, terrain_v12, warscroll_v11
 from ..battle import decision_side
 from ..engine import Engine
 from ..geometry import board_polygons, terrain_polygons
@@ -178,7 +178,23 @@ def _single_base_anchor(start, goal, allowance, board, radius, occupied, blocked
     return min(probes)[1] if probes else goal
 
 
-def sample_moves(decision: Decision, unit_id: str, *, limit: int = 12) -> tuple[MoveSample, ...]:
+def tactical_move_seeds(state, unit):
+    """Offer cover, escort and route destinations before general movement seeds."""
+    for region, area in terrain_polygons(effective_board(state)):
+        if (region.cover or region.obscuring) and area.distance(GeoPoint(unit.position)) <= unit.move:
+            point = area.representative_point()
+            yield MoveSample("woodland" if region.obscuring else "cover", (point.x, point.y))
+    if "HERO" in {tag.upper() for tag in unit.keywords}:
+        for friend in state.units:
+            if (friend.id != unit.id and friend.on_field and friend.side == unit.side
+                    and "INFANTRY" in {tag.upper() for tag in friend.keywords}
+                    and dist(unit.position, friend.position) <= unit.move + 5):
+                yield MoveSample("guarded_hero", friend.position)
+    for point in season_v10.live_objectives(state):
+        yield MoveSample("objective_route", point.center)
+
+
+def sample_moves(decision: Decision, unit_id: str, *, limit: int = 12, tactical=False) -> tuple[MoveSample, ...]:
     state = decision.state
     unit = state.get_unit(unit_id)
     probe = decision.move(unit_id, *unit.position)
@@ -186,6 +202,8 @@ def sample_moves(decision: Decision, unit_id: str, *, limit: int = 12) -> tuple[
     topology = board_topology(state)
     overlay = topology_overlay(state, topology)
     samples = (*sample_objective_slots(state, unit), *sample_threat_boundary(state, unit), *sample_screen_line(state, unit))
+    if tactical and not any((state.charge, state.fight, state.maneuver, state.power_through)):
+        samples = (*tactical_move_seeds(state, unit), *samples)
     if state.charge or state.fight:
         samples = (*(MoveSample("contact", other.position, formation="engage") for other in state.units
                      if other.on_field and other.side != unit.side), *samples)

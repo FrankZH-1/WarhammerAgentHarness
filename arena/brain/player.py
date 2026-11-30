@@ -1,13 +1,14 @@
 """Offline BrainAgent plugin for arena.live.Player."""
 from collections import Counter, defaultdict
-from math import ceil
-from time import perf_counter_ns
+from math import ceil, isfinite
+from time import monotonic, perf_counter_ns
 
 from ..live import Decision, Proposal
 from ..model import Side
 from .compiler import Work, compile_command, route_window, signature
 from .evaluator import Evaluator
 from .knowledge import ValuationTable
+from .search import SearchTrace, search_command
 
 POLICIES = ("forced", "strategy", "conservative", "referee", "unsupported")
 TIMINGS = ("route_ms", "candidate_ms", "evaluation_ms", "validation_ms", "choose_ms")
@@ -16,12 +17,16 @@ TIMINGS = ("route_ms", "candidate_ms", "evaluation_ms", "validation_ms", "choose
 class BrainPlayer:
     max_attempts = 2
 
-    def __init__(self, side: Side, *, profile="pure-search", roster_bytes=None):
+    def __init__(self, side: Side, *, profile="pure-search", roster_bytes=None, search=True, search_seconds=.35):
         if profile != "pure-search":
             raise ValueError("unsupported BrainAgent profile")
+        if not isfinite(search_seconds) or search_seconds < 0:
+            raise ValueError("search duration must be finite and nonnegative")
         self.profile = profile
         self.side = side
         self.rosters = roster_bytes
+        self.search = search
+        self.search_seconds = search_seconds
         self.evaluator = None
         self._windows = {}
         self._excluded = defaultdict(set)
@@ -36,6 +41,8 @@ class BrainPlayer:
                 "status": "open", "attempts": 0, "retries": 0, "illegal_submissions": 0,
                 "fallbacks": 0, "conservative_degradations": 0, "trials": 0, "rejected_trials": 0,
                 "timings_ms": dict.fromkeys(TIMINGS, 0.),
+                "search_ms": None, "budget_truncations": 0, "nodes_expanded": 0,
+                "max_depth_reached": 0, "search_score": None, "search_diagnostics": {},
             }
         return self._windows[decision.state.window_id]
 
@@ -55,6 +62,7 @@ class BrainPlayer:
 
     async def choose(self, decision: Decision, feedback: str) -> Proposal:
         start = perf_counter_ns()
+        deadline = monotonic() + self.search_seconds
         route = route_window(decision)
         row = self._row(decision, route)
         row["timings_ms"]["route_ms"] += (perf_counter_ns() - start) / 1e6
@@ -76,7 +84,18 @@ class BrainPlayer:
                 row["conservative_degradations"] += 1
             if self.evaluator is None:
                 self.evaluator = Evaluator(ValuationTable.build(decision.state, self.rosters))
-            command = compile_command(decision, route, self.evaluator, work, excluded)
+            if self.search and route.policy == "strategy" and not excluded:
+                search_start = perf_counter_ns()
+                trace = SearchTrace()
+                try:
+                    command = search_command(decision, route, self.evaluator, work, deadline, trace)
+                finally:
+                    row.update(search_ms=(perf_counter_ns() - search_start) / 1e6,
+                               budget_truncations=trace.budget_truncations, nodes_expanded=trace.nodes_expanded,
+                               max_depth_reached=trace.max_depth_reached, search_score=trace.selected_score,
+                               search_diagnostics=dict(trace.diagnostics))
+            else:
+                command = compile_command(decision, route, self.evaluator, work, excluded)
             if command is None:
                 row.update(policy="unsupported", status="blocked")
                 raise ValueError(f"no verified {route.key.decision_kind} action")
@@ -120,11 +139,19 @@ def summarize(players):
     for name in TIMINGS:
         values = sorted(row["timings_ms"][name] for row in windows if row["attempts"])
         timing[name] = {"total": sum(values), "p95": values[ceil(.95 * len(values))-1] if values else None}
+    search_ms = sorted(row["search_ms"] for row in windows if row["search_ms"] is not None)
+    diagnostics = Counter()
+    for row in windows:
+        diagnostics.update(row["search_diagnostics"])
     return {"profile": "pure-search", "model_calls": 0, "total_windows": len(windows),
             "by_policy": {policy: totals[policy] for policy in POLICIES},
             "by_decision_kind": {kind: dict(count) for kind, count in sorted(kinds.items())},
             **{name: sum(row[name] for row in windows) for name in (
-                "retries", "illegal_submissions", "fallbacks", "conservative_degradations", "trials", "rejected_trials")},
-            "timings_ms": {"menu_ms": None, "search_ms": {"total": 0., "p95": None},
+                "retries", "illegal_submissions", "fallbacks", "conservative_degradations", "trials", "rejected_trials",
+                "budget_truncations", "nodes_expanded")},
+            "max_depth_reached": max((row["max_depth_reached"] for row in windows), default=0),
+            "search_diagnostics": dict(diagnostics),
+            "timings_ms": {"menu_ms": None, "search_ms": {
+                "total": sum(search_ms), "p95": search_ms[ceil(.95 * len(search_ms))-1] if search_ms else None},
                            "llm_ms": {"total": 0., "p95": None}, **timing},
             "windows": windows}

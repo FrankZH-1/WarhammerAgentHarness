@@ -42,16 +42,22 @@ B1 已通过 PM 独立审计并签字结项（`0a771b8`）。交付包括估值�
 
 ## BrainAgent B2a 确定性选手
 
-代码端已交付插件式 `pure-search`，待 PM 独立验收。新增 `--red/--blue brain`、`--brain-profile pure-search`，对局按原协议落盘并增写 `brain_metrics`。定向 38 个选手窗、2 个裁判窗通过。官方 Aqshy 三图互换共六场打满并逐份复原，零实盘拒绝、崩溃、重试、兜底或外部 API。Brain 胜 4 负 2，场均净 VP +5.33。[B2a 工程回执](feedback/brain_b2a_feedback.md)
+插件式 `pure-search` 已通过 PM 独立验收（工程提交 `d24d5d5`）。新增 `--red/--blue brain`、`--brain-profile pure-search`，对局按原协议落盘并增写 `brain_metrics`。定向 38 个选手窗、2 个裁判窗通过。官方 Aqshy 三图互换共六场打满并逐份复原，零实盘拒绝、崩溃、重试、兜底或外部 API。Brain 胜 4 负 2，场均净 VP +5.33。[B2a 工程回执](feedback/brain_b2a_feedback.md) · [B2a 独立验收](handoffs/brain-b2a-acceptance.md)
+
+## BrainAgent B2b 有界搜索
+
+`pure-search` 默认启用有界束搜索、冲锋双分支及交替近战推演。原编译器由 `BrainPlayer(search=False)` 保留，供同种子对照。完整移动菜单之外的合作式搜索预算为每窗 350 ms。代码验收通过，原版残局 8/8，两组共 12 场打满五轮并无损复原，零非法提交、崩溃、兜底与外部 API。对 `script` 4 胜 2 负、场均净 VP +15.83。对 B2a 2 胜 4 负、场均净 VP −8.50，策略收益待继续复核。当前待 PM 独立验收。[B2b 工程回执](feedback/brain_b2b_feedback.md)
 
 ## 已复验
 
-- 全量自动化测试 **367/367 通过**，含既有 355 项和 B2a 新增 12 项，耗时 29.274 秒。
+- 全量自动化测试 **377/377 通过**，含既有 367 项和 B2b 新增 10 项，耗时 38.259 秒。
 - 本地 v1–v13 **48/48 份 JSONL 复原通过**，施工前后的原件 SHA-256、适用配置摘要和复原终局指纹均一致。其中 5 份是 Git 内测试夹具，43 份是本机 `output/` 的历史产物。新检出需保留或另行复制该目录才能复验全部 48 份。
 - 据专项回执，五场 2000 分对局共 7,035 条事件，终验双审计 `0 findings / 0 bugs / 0 obscuring exposures`。本次复原日志，专项重跑及审计结果沿用回执。[v13 修补回执](feedback/stress_2000pt_bugfix_feedback.md) · [专项终验](specs/stress_2000pt_dossier.md)
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m arena.brain.probe --replay-before output/brain_b1/replay-before.json
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m arena.brain.accept_b2b --root output/brain_b2b --jobs 3
 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python - <<'PY'
 from pathlib import Path
 from arena.replay import restore
@@ -68,4 +74,4 @@ PY
 - **TTS 实机。** 3C3 有 33 模五轮和 120 模实机播通记录。v13 M2 实机只核实开局校准与暂停态，完整五轮实机播放待复核。1,694 步干跑与 TCP 环回有独立证据，20 种 Aqshy 事件仍缺专属中文字幕。专项排期暂缓。[工程回执](feedback/engineering_handover_2026-11-28.md)
 - **数据覆盖。** 2000 分实际输入为 New Recruit 格式夹具，官方网页原始导出兼容还需取证。Aqshy 已落地五张详图，其余七图进入 Phase 6A-M，特殊战卷和其余战团仍按 Phase 6 分片。[专项总案](specs/stress_2000pt_dossier.md) · [Phase 6 路线](specs/phase6_architecture.md#phase6-roadmap)
 - **底座与性能。** v14、目录、补丁和独立审计器已冻结待开工。v13 的递归配置投影仍需冻结。M5 移动菜单优化后的端到端收益待实测。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [Phase 6 评估](feedback/p6_eval_1_answer.md)
-- **AI 的验证口径。** Phase 4 最终补丁的同版双向付费镜像待复验。v12／v13 的付费 `ai`／`tool-ai` 实战缺证。BrainAgent B2a 待独立验收，B2b 待前置验收和规格冻结。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [B2a 工程回执](feedback/brain_b2a_feedback.md)
+- **AI 的验证口径。** Phase 4 最终补丁的同版双向付费镜像待复验。v12／v13 的付费 `ai`／`tool-ai` 实战缺证。BrainAgent B2b 待 PM 独立验收，B3a 待本片验收后单独冻结和放行。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [B2b 工程回执](feedback/brain_b2b_feedback.md)

@@ -6,7 +6,7 @@ from typing import Literal
 
 from shapely.geometry import LineString
 
-from .. import advanced_v9, aqshy, attack_math, attack_v8, combat_v8, season_v10, tactics, warscroll_v11
+from .. import advanced_v9, aqshy, aqshy_official, attack_math, attack_v8, combat_v8, season_v10, tactics, warscroll_v11
 from ..battle import score
 from ..model import BattleState, BattleTacticCompleted, ObjectivesResolved, PrimaryScored, Side, TerrainControlResolved
 from ..obscuring import obscured
@@ -199,6 +199,25 @@ class Evaluator:
             actual + .7 * primary + .6 * cards + .025 * (material + marginal)
             + .25 * position - .3 * exposure + .4 * cp)
         return ScoreBreakdown(total, actual, primary, cards, material, marginal, position, exposure, cp, projection)
+
+    def tactical_cover(self, state, unit):
+        """Value protection under the active rules, including legacy obscuring."""
+        guards = .8 * attack_v8.guarded(state, unit)
+        if aqshy_official.enabled(state):
+            return guards + 1.4 * obscured(state, unit)
+        if not any(region.obscuring for region in state.board.terrain):
+            return guards
+        geometry = attack_v8.AttackGeometry(state)
+        enemies = (enemy for enemy in state.units if enemy.side != unit.side and enemy.on_field)
+        woodland = max((sum(row["obscuring"] for _, row in protection) / len(protection)
+                        for enemy in enemies
+                        if (protection := tuple(attack_v8.protection(state, enemy, unit, False, geometry=geometry)))),
+                       default=0.)
+        return guards + 1.4 * woodland
+
+    def cp_shadow(self, state, side):
+        available = state.cp.for_side(side)
+        return .45 if available <= 1 else .3
 
 
 def assess_charge_exposure(state, attacker, target, geometry):
