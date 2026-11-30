@@ -27,6 +27,32 @@ FOLLOWUPS = frozenset(("allocate_attacks", "fight_target", "run_place", "charge_
 COMPLEX_PHASES = frozenset(("move", "shooting", "charge", "combat"))
 CP_ACTIONS = {"rally": "rally", "begin_maneuver": "redeploy", "counter_charge": "counter_charge",
               "covering_fire": "covering_fire"}
+TRUNCATION_RETRY_CAP = 8192
+
+
+def retry_output_budget(data):
+    """Make the one retry after an exhausted output budget materially different."""
+    limit = data["max_tokens"]
+    if limit >= TRUNCATION_RETRY_CAP:
+        return None
+    return {**data, "max_tokens": min(2 * limit, TRUNCATION_RETRY_CAP)}
+
+
+def retry_phase_contract(data):
+    """Correct a context echo without changing the cached system prefix."""
+    instruction = (
+        "\n上次输出未满足契约。仅返回一个 PhasePlan JSON 对象，顶层只允许 phase、activation_order、"
+        "unit_intents、focus_fire_order、approved_cp_commands、commentary_theme_zh。"
+        "不得抄写 schema、example、roster、matchups 或战场摘要。图片只帮助判断站位。"
+        "不确定的列表留空。"
+    )
+    *prefix, last = data["messages"]
+    content = last["content"]
+    if isinstance(content, str):
+        content += instruction
+    else:
+        content = [*content, {"type": "text", "text": instruction}]
+    return {**data, "messages": [*prefix, {**last, "content": content}]}
 
 
 def scope(state, side):
@@ -294,7 +320,8 @@ class OperationalPlanner:
                 if audit.sent:
                     self.trace.append({"kind": "llm", "scope": current, "window_id": state.window_id,
                                        "attempt": attempt + 1, "replan": self._replans, "thinking": enabled,
-                                       "vision": png is not None, "llm_ms": (perf_counter_ns() - start) / 1e6,
+                                       "vision": png is not None, "max_tokens": data["max_tokens"],
+                                       "llm_ms": (perf_counter_ns() - start) / 1e6,
                                        "reason": error.reason if error else None, "status": error.status if error else None,
                                        **audit.data})
             if error is None:
@@ -306,6 +333,14 @@ class OperationalPlanner:
             if not error.retryable or attempt >= min(self.max_retries, self.budget.max_retries):
                 self._degrade(state, error.reason)
                 return None
+            if error.reason == "truncated":
+                retry = retry_output_budget(data)
+                if retry is None:
+                    self._degrade(state, error.reason)
+                    return None
+                data = retry
+            elif error.reason == "schema_error":
+                data = retry_phase_contract(data)
         return None
 
     def _degrade(self, state, reason):

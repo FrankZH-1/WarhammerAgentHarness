@@ -50,11 +50,15 @@ B1 已通过 PM 独立审计并签字结项（`0a771b8`）。交付包括估值�
 
 ## BrainAgent B3a L2 作战参谋
 
-新增冻结的 `PhasePlan`、意图 ID 验证、峰时最坏情况两级账本、L2 协议适配和计划追踪。`fast` 与 `competitive` 可用注入 transport 验收，`pure-search` 仍为默认入口。五轮 v13 Mock 实盘完成并无损复原，21 次 Mock L2、零实盘非法、兜底、真实联网与付费调用。B3a 待 PM 独立验收。[B3a 工程回执](feedback/brain_b3a_feedback.md)
+新增冻结的 `PhasePlan`、意图 ID 验证、峰时最坏情况两级账本、L2 协议适配和计划追踪。`fast` 与 `competitive` 可用注入 transport 验收，`pure-search` 仍为默认入口。B3a `fa4532a` 已通过 PM 独立验收。五轮 v13 Mock 实盘无损复原，21 次 Mock L2、零实盘非法、兜底、真实联网与付费调用。[B3a 工程回执](feedback/brain_b3a_feedback.md) · [B3a 独立验收](handoffs/brain-b3a-acceptance.md)
+
+## BrainAgent B3b 真实 Flash 实测
+
+纯文本、Thinking low/high 和 Thinking + PNG 最终在固定移动和射击窗均取得合法计划。择用 600 token 纯文本配置跑官方三图。旧 `tool-ai` 完赛 2/6，四局中止后补跑 B2b 6/6。八份完赛回放均无损复原，Brain 侧零非法、崩溃与兜底。对 B2b 四胜两负、场均净 VP −0.83。费用明细与 29 条双单位激活证据已归档，待 PM 独立验收。[B3b 工程回执](feedback/brain_b3b_feedback.md)
 
 ## 已复验
 
-- 全量自动化测试 **390/390 通过**，含既有 377 项和 B3a 新增 13 项，耗时 67.218 秒。
+- 全量自动化测试 **397/397 通过**，含既有 390 项和 B3b 新增 7 项，耗时 69.075 秒。常规单测保持离线。
 - 本地 v1–v13 **48/48 份 JSONL 复原通过**，施工前后的原件 SHA-256、适用配置摘要和复原终局指纹均一致。其中 5 份是 Git 内测试夹具，43 份是本机 `output/` 的历史产物。新检出需保留或另行复制该目录才能复验全部 48 份。
 - 据专项回执，五场 2000 分对局共 7,035 条事件，终验双审计 `0 findings / 0 bugs / 0 obscuring exposures`。本次复原日志，专项重跑及审计结果沿用回执。[v13 修补回执](feedback/stress_2000pt_bugfix_feedback.md) · [专项终验](specs/stress_2000pt_dossier.md)
 
@@ -79,4 +83,4 @@ PY
 - **TTS 实机。** 3C3 有 33 模五轮和 120 模实机播通记录。v13 M2 实机只核实开局校准与暂停态，完整五轮实机播放待复核。1,694 步干跑与 TCP 环回有独立证据，20 种 Aqshy 事件仍缺专属中文字幕。专项排期暂缓。[工程回执](feedback/engineering_handover_2026-11-28.md)
 - **数据覆盖。** 2000 分实际输入为 New Recruit 格式夹具，官方网页原始导出兼容还需取证。Aqshy 已落地五张详图，其余七图进入 Phase 6A-M，特殊战卷和其余战团仍按 Phase 6 分片。[专项总案](specs/stress_2000pt_dossier.md) · [Phase 6 路线](specs/phase6_architecture.md#phase6-roadmap)
 - **底座与性能。** v14、目录、补丁和独立审计器已冻结待开工。v13 的递归配置投影仍需冻结。M5 移动菜单优化后的端到端收益待实测。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [Phase 6 评估](feedback/p6_eval_1_answer.md)
-- **AI 的验证口径。** Phase 4 最终补丁的同版双向付费镜像待复验。v12／v13 的付费 `ai`／`tool-ai` 实战缺证。BrainAgent B3a 待 PM 独立验收，验收后按已授权的 B3b 阶梯验证实网协议与视觉效果。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [B3a 工程回执](feedback/brain_b3a_feedback.md)
+- **AI 的验证口径。** Phase 4 最终补丁的同版双向付费镜像待复验。B3b 留存 v13 旧 `tool-ai` 实测中止与离线复现，付费 `ai` 路径仍待专项验证。BrainAgent B3b 待 PM 独立验收。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [B3b 工程回执](feedback/brain_b3b_feedback.md)

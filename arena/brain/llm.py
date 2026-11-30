@@ -273,11 +273,15 @@ class DeepSeekClient:
             try:
                 plan = PhasePlan.model_validate_json(content)
             except ValidationError as error:
-                reason = "invalid_json" if any(row["type"] == "json_invalid" for row in error.errors()) else "schema_error"
+                issues = error.errors(include_input=False, include_context=False, include_url=False)
+                audit.data["validation_issues"] = [{"field": ".".join(map(str, row["loc"])), "type": row["type"]}
+                                                   for row in issues[:10]]
+                reason = "invalid_json" if any(row["type"] == "json_invalid" for row in issues) else "schema_error"
                 raise LLMError(reason, retryable=True) from None
             try:
                 validate_phase_plan(plan, state, side)
-            except PlanError:
+            except PlanError as error:
+                audit.data["plan_error"] = str(error)
                 raise LLMError("invalid_plan", retryable=True) from None
             if usage is None:
                 raise LLMError("missing_usage")
