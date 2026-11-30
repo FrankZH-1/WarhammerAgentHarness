@@ -1,8 +1,8 @@
 # BrainAgent 新路线规格与开工单：工具优先（CLI / MCP）+ 现成 Harness → 极薄对局调度壳
 
-- **文档状态**：**v1.3** — **切片 H1 `✅ 已验收（89d38d0，0 返工）`** · **切片 H2 `✅ 已验收（29136718，0 返工）`** · **切片 H3 `Frozen（已对齐可开工）`**
+- **文档状态**：**v1.4** — **第一阶段全部结项：H1 `✅ (89d38d0)` · H2 `✅ (29136718)` · H3 `✅ (2b158a32)`（全 3 切片 0 返工）**；待三端上桌实打验证棋力后立项阶段二
 - **更新日期**：2026-11-30
-- **代码基线**：`v13` + BrainAgent B1–B3b + **H1–H2** 已验收基线（Commit `29136718`，431/431 单测、48/48 历史回放无损复原）
+- **代码基线**：`v13` + BrainAgent B1–B3b + **Tool-First H1–H3** 已验收基线（Commit `2b158a32`，440/440 单测、48/48 历史回放无损复原）
 - **关联文档**：[全局路线图](../roadmap.md) · [当前工程基线](../00-project-status.md) · [BrainAgent 原 PRD](BrainAgent-PRD与架构设计.md)
 
 ---
@@ -129,7 +129,7 @@
 
 ---
 
-### 切片 H3：`Frozen（已对齐可开工）` — 极薄 MCP Server + 三端统一战术 Skill
+### 切片 H3：`✅ 已验收（2b158a32，0 返工）` — 极薄 MCP Server + 三端统一战术 Skill
 
 1. **纯 stdlib 极薄 MCP Server（`arena/brain/mcp_server.py`）**：
    - 采用换行分隔 UTF-8 JSON-RPC `2.0` over `stdio`（`stdout` 仅协议报文，诊断日志走 `stderr`），协议版本以 `2025-03-26` 为最小基线并按 `initialize` 协商；
@@ -177,7 +177,7 @@
 | --- | --- | --- | --- |
 | **H1 · 会话协议** | ✅ **已验收（`89d38d0`，0 返工）** | 新增 `arena/brain/session.py`、`tests/test_brain_session.py`；最小修改 `arena/__main__.py`、`arena/brain/probe.py` | 415/415 单测、48/48 历史回放无损、五轮 v13 CLI 完赛与 `restore()` 一致、WAL/幂等/零泄露全绿（见 [H1 验收结论](../handoffs/brain-h1-acceptance.md)）。 |
 | **H2 · 6 类测算工具** | ✅ **已验收（`29136718`，0 返工）** | 新增 `arena/brain/tools.py`、`tests/test_brain_tools.py`；最小修改 `arena/brain/session.py` | 431/431 单测、48/48 历史回放无损、33 模与 105 模计算 P95 全部低于 33 模硬门槛、7″ 冲锋/屏护/冲突与减损反证全绿（见 [H2 验收结论](../handoffs/brain-h2-acceptance.md)）。 |
-| **H3 · MCP 壳与战术 Skill** | 🧊 **Frozen（可开工）** | 新增 `arena/brain/mcp_server.py`、`.agents/skills/warhammer-commander/{SKILL.md,scripts/arena_cli.sh}`、`tests/test_brain_mcp.py` | 1. MCP `stdio` JSON-RPC 2.0 握手、`ping`、`tools/list`、`tools/call`（8 工具）与错误语义全量本地环回通过；<br/>2. 通过 MCP/CLI 驱动至少 1 场完整五轮 `v13` 端到端对局（0 非法、回放无损复原、含多步提交刷新验证）；<br/>3. 提供 Antigravity / Codex / dsh 三端开箱挂载命令与复验清单。 |
+| **H3 · MCP 壳与战术 Skill** | ✅ **已验收（`2b158a32`，0 返工）** | 新增 `arena/brain/mcp_server.py`、`.agents/skills/warhammer-commander/{SKILL.md,scripts/arena_cli.sh}`、`tests/test_brain_mcp.py` | 440/440 单测、48/48 历史回放无损、MCP 8 工具 stdio 环回与五轮 v13 端到端对局通过、软链接脚本与 Antigravity Skill 发现就绪（见 [H3 验收结论](../handoffs/brain-h3-acceptance.md)）。 |
 
 > [!IMPORTANT]
 > **跨切片治理红线**：严格沿用 [全局路线图 §3](../roadmap.md) 的 **Codex 额度停止门禁**——每完成 H1 / H2 / H3 任一切片独立验收后、派发下一切片前必查 `codex_cmd.py status`；若 5 小时剩余额度 `<= 10%`（且周剩余 `>= 2%`），立即暂停派发并按 `primary_resets_at` 设定一次性定时唤醒，待 5 小时重置后自动续跑。

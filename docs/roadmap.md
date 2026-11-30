@@ -2,7 +2,7 @@
 
 - **维护角色**：PM / Architect（跨线排期与契约统筹）
 - **更新日期**：2026-11-30
-- **代码基线**：`v13` + BrainAgent B1–B3b + **H1–H2**（提交 `29136718`；离线单测 `431/431`、历史回放 `48/48`、Phase 4 8 残局 `8/8`、B3b 实网回放 `8/8`、5×2000 分双审计 `0 findings`，详见 [当前工程基线](00-project-status.md)）
+- **代码基线**：`v13` + BrainAgent B1–B3b + **Tool-First H1–H3**（提交 `2b158a32`；离线单测 `440/440`、历史回放 `48/48`、Phase 4 8 残局 `8/8`、B3b 实网回放 `8/8`、5×2000 分双审计 `0 findings`，详见 [当前工程基线](00-project-status.md)）
 - **关联入口**：[项目总索引](INDEX.md) · [工程手册与主线台账](specs/engineering_playbook.md#main-ledger) · [Phase 6 总架构](specs/phase6_architecture.md) · [BrainAgent PRD](specs/BrainAgent-PRD与架构设计.md) · [Tool-First 新路线规格 (H1–H3)](specs/brain_harness_tool_first_spec.md)
 
 ---
@@ -31,7 +31,7 @@ flowchart LR
         B3["B3a ✅ (fa4532a) → B3b ✅ (f711b5b)\n真实 Flash 联调 + 8/8 实盘复原"]
         H1["H1: 无状态会话协议 arena session\n(✅ 已验收 · 89d38d0)"]
         H2["H2: 6 类冠军级测算/落位工具\n(✅ 已验收 · 29136718)"]
-        H3["H3: 极薄 MCP Server + 三端 SKILL.md\n(🧊 已冻结开工 · 0 付费 API)"]
+        H3["H3: 极薄 MCP Server + 三端 SKILL.md\n(✅ 已验收 · 2b158a32)"]
         S2["阶段二: 极薄专用对局调度壳\n(复用 llm.py + H1/H2 工具)"]
         B1 --> B2 --> B3 --> H1 --> H2 --> H3 --> S2
     end
@@ -82,7 +82,7 @@ flowchart LR
 | **B3b · 真实 Flash 阶梯实测** | ✅ **已验收（0 返工，`f711b5b`）** | 真实 DeepSeek V4.1 Flash 三阶协议对照（文本/Thinking/PNG）+ 截断/Schema 重试修补 + 官方 v13 配对五轮摸底实测 | 397/397 离线单测、48/48 历史回放 + 8/8 实盘回放复原；Brain 侧 0 非法/0 崩溃/0 兜底；对 `tool-ai` 完赛 2/2 胜 (+29.5 VP)，对 B2b 4W-2L（单局峰时仅 \$0.008–\$0.011），归档 29 条协同证据 |
 | **H1 · 无状态持久化会话协议** | ✅ **已验收（0 返工，`89d38d0`）** | `arena/brain/session.py` + `arena session {start,state,tool,commit}` + 私有 PRNG/WAL 崩溃恢复 + 窗口所有者停靠状态机 + `probe.py` 48 回放白名单保护 | **0 付费 API**；415/415 单测 & 48/48 回放无损；五轮 v13 CLI 完赛且 `restore()` 一致；0 `seed`/RNG 泄露（见 [H1 验收](handoffs/brain-h1-acceptance.md)） |
 | **H2 · 6 类冠军级测算与落位工具** | ✅ **已验收（0 返工，`29136718`）** | `arena/brain/tools.py`（`intel_brief` / `evaluate_strike` / `design_screen` / `design_hold_or_stage` / `simulate_double_turn_risk` / `evaluate_micro_and_cp`） | **0 付费 API**；431/431 单测 & 48/48 回放无损；33 模与 105 模计算 P95 全过门槛；7″ 冲锋/屏护/双连动冲突与减损反证全绿（见 [H2 验收](handoffs/brain-h2-acceptance.md)） |
-| **H3 · 极薄 MCP 壳 + 三端战术 Skill** | 🧊 **已冻结开工（已获用户授权）** | `arena/brain/mcp_server.py`（stdlib stdio JSON-RPC 2.0，8 工具）+ `.agents/skills/warhammer-commander/{SKILL.md,scripts/arena_cli.sh}` | **0 付费 API**；MCP 全量环回通过 + 五轮 v13 端到端实打验证 + Antigravity / Codex / dsh 三端挂载清单 |
+| **H3 · 极薄 MCP 壳 + 三端战术 Skill** | ✅ **已验收（0 返工，`2b158a32`）** | `arena/brain/mcp_server.py`（stdlib stdio JSON-RPC 2.0，8 工具）+ `.agents/skills/warhammer-commander/{SKILL.md,scripts/arena_cli.sh}` | **0 付费 API**；440/440 单测 & 48/48 回放无损；MCP 8 工具全量环回 + 五轮 v13 端到端对局复原一致 + 三端挂载清单（见 [H3 验收](handoffs/brain-h3-acceptance.md)） |
 | **阶段二 · 极薄专用调度壳 & 联赛（原 B4/B5 升级）** | 📋 待第一阶段棋力验证后立项 | 复用 H1/H2 工具 + B3a `llm.py` 硬预算，补 300–500 行快慢双脑调度壳、快照刷新与正式联赛 | 不重写引擎或工具层；直连 `live.Player` / TTS 观战 |
 
 ---
@@ -115,6 +115,6 @@ flowchart LR
 
 ## 4. 决策状态清单
 
-1. **BrainAgent 路线升级为 Tool-First（H1–H3 已获用户授权开工）**：B1–B3b 全部 5 切片已 0 返工验收结项；原 B4（重型自研 L1/Monitor）升级为 [Tool-First 新路线规格 v1.1](specs/brain_harness_tool_first_spec.md)（第一阶段 **H1 → H2 → H3** 纯本地 0 付费 API，支持 Antigravity / Codex / dsh 三端挂载；第二阶段再基于同一工具层与 B3a `llm.py` 补极薄专用调度壳）。已完成与代码端 5 个关键工程点的只读对齐，**H1 现已冻结开工**，并将按“单切片独立验收 → 查 Codex 额度 → 冻结下一切片”节奏推进 H1–H3。
+1. **BrainAgent Tool-First 第一阶段（H1–H3 ✅ 全部 0 返工验收结项）**：H1（`89d38d0`）、H2（`29136718`）、H3（`2b158a32`）已全部通过 PM 独立验收（440/440 单测、48/48 历史回放无损、0 付费 DeepSeek API）。现已具备挂载 Antigravity / Codex / dsh 上桌实打条件；可选热修 1 处 CLI `behind_ally_id` `np.bool_` 序列化微项（MCP 通道已免疫），后续按实打验证结果决定立项阶段二极薄调度壳或重启 Phase 6A-1a。
 2. **Phase 6A-1a（`v14` 目录与移动优化）**：规格已冻结，保持暂停，待 Tool-First H1–H3 完成后由用户决定重启时机。
 3. **TTS 表现线重启时机（继续暂缓 ⏸️）**：待 Phase 6A-1 / BrainAgent 阶段二完成后统一开启表现专项。
