@@ -71,11 +71,12 @@ class Root:
 
 
 class Planner:
-    def __init__(self, evaluator, work, budget, trace):
+    def __init__(self, evaluator, work, budget, trace, preference=None):
         self.evaluator = evaluator
         self.work = work
         self.budget = budget
         self.trace = trace
+        self.preference = preference
 
     def check(self):
         self.budget.check()
@@ -130,7 +131,7 @@ class Planner:
         child = Decision(state, decision.side, (), available)
         # One additional unit, at most two candidate landings. Other windows
         # require the real player and remain outside this projection.
-        unit_id = available[0]
+        unit_id = self.preference.order(available)[0] if self.preference else available[0]
         best = 0.
         for seed in sample_moves(child, unit_id, limit=2, tactical=True):
             command = self.sample(child, unit_id, seed)
@@ -441,37 +442,50 @@ def combat_after(state, unit):
 
 def root_commands(decision, route, planner):
     window = route.key.decision_kind
+    preference = planner.preference
+    commands = (sorted(route.commands, key=lambda command: preference.priority(command, decision.state))
+                if preference else route.commands)
     if window == "move":
         # Secure a useful state even when the first geometric repair consumes
         # the remaining budget. Native menu actions already have known routes.
         per_unit = Counter()
-        for command in route.commands:
+        for command in commands:
             if command.kind == "move" and per_unit[command.unit_id] == 0:
                 per_unit[command.unit_id] = 1
                 yield command
             elif command.kind != "move" and not is_pass(command):
                 yield command
         seeds = []
-        for key in decision.movable:
+        movable = decision.movable
+        if preference and preference.plan.activation_order:
+            focused = [key for key in preference.order(movable) if key in preference.plan.activation_order]
+            movable = focused[:2] or movable
+        for key in movable:
             planner.check()
-            seeds.extend((key, seed) for seed in sample_moves(decision, key, limit=3, tactical=True))
+            limit = 6 if preference else 3
+            seeds.extend((key, seed) for seed in sample_moves(decision, key, limit=limit, tactical=True))
         order = {"woodland": 0, "guarded_hero": 0, "cover": 0, "objective_route": 1}
-        for key, seed in sorted(seeds, key=lambda row: order.get(row[1].kind, 2))[:6]:
+        def sample_priority(row):
+            key, seed = row
+            planned = preference.seed_priority(key, seed, decision.state) if preference else ()
+            return (*planned, order.get(seed.kind, 2))
+
+        for key, seed in sorted(seeds, key=sample_priority)[:6]:
             if (command := planner.sample(decision, key, seed)) is not None:
                 yield command
         # Offer additional menu anchors after each unit had a first slot.
-        for command in route.commands:
+        for command in commands:
             if command.kind == "move" and per_unit[command.unit_id] < 2:
                 per_unit[command.unit_id] += 1
                 yield command
     else:
-        yield from route.commands
+        yield from commands
         if window not in {"allocate_attacks", "charge", "charge_reroll", "combat", "fight_target"}:
             planner.check()
             yield from _expanded(decision, route, planner.work)
 
 
-def search_command(decision, route, evaluator, work, deadline, trace):
+def search_command(decision, route, evaluator, work, deadline, trace, *, preference=None):
     """Lock a verified command before expending any of the optional search budget."""
     state = decision.state
     window = route.key.decision_kind
@@ -483,7 +497,7 @@ def search_command(decision, route, evaluator, work, deadline, trace):
     if route.policy != "strategy":
         return incumbent.command
     budget = SearchBudget(deadline)
-    planner = Planner(evaluator, work, budget, trace)
+    planner = Planner(evaluator, work, budget, trace, preference)
     token = current_budget.set(budget)
     roots = []
     checked = set()
@@ -504,6 +518,8 @@ def search_command(decision, route, evaluator, work, deadline, trace):
                     root.score = planner.minimax(state, decision.side, FIGHT_PLIES, 1, root.command.unit_id)
                 else:
                     root.score = planner.micro(state, root)
+                if preference:
+                    root.score += preference.bias(state, root.command, root.trial)
                 roots.append(root)
                 if root.score > incumbent.score:
                     incumbent = root

@@ -8,6 +8,7 @@ from ..model import Side
 from .compiler import Work, compile_command, route_window, signature
 from .evaluator import Evaluator
 from .knowledge import ValuationTable
+from .operational import PROFILES, actor_of, operational_metrics, scope, targets_of
 from .search import SearchTrace, search_command
 
 POLICIES = ("forced", "strategy", "conservative", "referee", "unsupported")
@@ -17,8 +18,9 @@ TIMINGS = ("route_ms", "candidate_ms", "evaluation_ms", "validation_ms", "choose
 class BrainPlayer:
     max_attempts = 2
 
-    def __init__(self, side: Side, *, profile="pure-search", roster_bytes=None, search=True, search_seconds=.35):
-        if profile != "pure-search":
+    def __init__(self, side: Side, *, profile="pure-search", roster_bytes=None, search=True, search_seconds=.35,
+                 operational=None):
+        if profile not in PROFILES or (profile == "pure-search") != (operational is None):
             raise ValueError("unsupported BrainAgent profile")
         if not isfinite(search_seconds) or search_seconds < 0:
             raise ValueError("search duration must be finite and nonnegative")
@@ -27,6 +29,7 @@ class BrainPlayer:
         self.rosters = roster_bytes
         self.search = search
         self.search_seconds = search_seconds
+        self.operational = operational
         self.evaluator = None
         self._windows = {}
         self._excluded = defaultdict(set)
@@ -84,11 +87,15 @@ class BrainPlayer:
                 row["conservative_degradations"] += 1
             if self.evaluator is None:
                 self.evaluator = Evaluator(ValuationTable.build(decision.state, self.rosters))
+            preference = None
+            if self.operational and route.policy == "strategy" and not excluded:
+                preference = await self.operational.advise(decision, route)
+                deadline = monotonic() + self.search_seconds
             if self.search and route.policy == "strategy" and not excluded:
                 search_start = perf_counter_ns()
                 trace = SearchTrace()
                 try:
-                    command = search_command(decision, route, self.evaluator, work, deadline, trace)
+                    command = search_command(decision, route, self.evaluator, work, deadline, trace, preference=preference)
                 finally:
                     row.update(search_ms=(perf_counter_ns() - search_start) / 1e6,
                                budget_truncations=trace.budget_truncations, nodes_expanded=trace.nodes_expanded,
@@ -100,7 +107,12 @@ class BrainPlayer:
                 row.update(policy="unsupported", status="blocked")
                 raise ValueError(f"no verified {route.key.decision_kind} action")
             row.update(status="proposed", command_kind=command.kind, command_signature=signature(command))
-            return Proposal(command)
+            commentary = preference.commentary(decision.state, command) if preference else ""
+            if self.operational is not None:
+                row["l2_applied"] = preference is not None and self.search
+                row["l2_decision"] = {"actor": actor_of(command, decision.state),
+                                      "targets": sorted(targets_of(command)), "commentary": commentary}
+            return Proposal(command, commentary)
         finally:
             row["trials"] += work.trials
             row["rejected_trials"] += work.rejected_trials
@@ -111,7 +123,12 @@ class BrainPlayer:
             row["timings_ms"]["choose_ms"] += (perf_counter_ns() - start) / 1e6
 
     def record_accepted(self, decision):
-        self._windows[decision.state.window_id]["status"] = "accepted"
+        row = self._windows[decision.state.window_id]
+        row["status"] = "accepted"
+        if self.operational and "l2_decision" in row:
+            self.operational.trace.append({"kind": "decision", "scope": scope(decision.state, self.side),
+                                           "window_id": decision.state.window_id, "action": row["command_kind"],
+                                           "plan_applied": row["l2_applied"], **row["l2_decision"]})
 
     def record_fallback(self, decision, feedback):
         route = route_window(decision)
@@ -130,6 +147,7 @@ class BrainPlayer:
 
 
 def summarize(players):
+    players = tuple(players)
     windows = [row for player in players for row in player.windows]
     totals = Counter(row["policy"] for row in windows)
     kinds = defaultdict(Counter)
@@ -143,7 +161,11 @@ def summarize(players):
     diagnostics = Counter()
     for row in windows:
         diagnostics.update(row["search_diagnostics"])
-    return {"profile": "pure-search", "model_calls": 0, "total_windows": len(windows),
+    l2 = operational_metrics(row for player in players for row in (player.operational.trace if player.operational else ()))
+    profiles = {player.profile for player in players}
+    profile = next(iter(profiles)) if len(profiles) == 1 else "mixed" if profiles else "pure-search"
+    llm_ms = l2.pop("llm_ms")
+    return {"profile": profile, **l2, "total_windows": len(windows),
             "by_policy": {policy: totals[policy] for policy in POLICIES},
             "by_decision_kind": {kind: dict(count) for kind, count in sorted(kinds.items())},
             **{name: sum(row[name] for row in windows) for name in (
@@ -153,5 +175,5 @@ def summarize(players):
             "search_diagnostics": dict(diagnostics),
             "timings_ms": {"menu_ms": None, "search_ms": {
                 "total": sum(search_ms), "p95": search_ms[ceil(.95 * len(search_ms))-1] if search_ms else None},
-                           "llm_ms": {"total": 0., "p95": None}, **timing},
+                           "llm_ms": llm_ms, **timing},
             "windows": windows}

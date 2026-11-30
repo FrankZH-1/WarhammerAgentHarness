@@ -12,6 +12,8 @@ from pydantic import TypeAdapter
 from . import season_v10
 from .agent import DEFAULT_MODEL, DeepSeekPlayer, ModelChoice, estimate_cost_usd, read_api_key
 from .battle import decision_side
+from .brain.llm import BrainBudget, DeepSeekClient
+from .brain.operational import PROFILES, THINKING, OperationalPlanner
 from .brain.player import BrainPlayer, summarize as summarize_brain
 from .demo import DEFAULT_SEED, load_battle, load_scenario
 from .prompt import MatchPrompt
@@ -32,8 +34,11 @@ def configure(parser: argparse.ArgumentParser) -> None:
     players = ("script", "terminal", "tts", "ai", "tool-ai", "brain")
     parser.add_argument("--red", choices=players, default="script")
     parser.add_argument("--blue", choices=players, default="script")
-    parser.add_argument("--brain-profile", choices=("pure-search",), default="pure-search",
+    parser.add_argument("--brain-profile", choices=PROFILES, default="pure-search",
                         help="BrainAgent profile (default: pure-search, offline)")
+    parser.add_argument("--thinking", choices=THINKING, default="auto", help="BrainAgent L2 thinking mode")
+    parser.add_argument("--brain-vision", action="store_true", help="attach an in-memory PNG to BrainAgent L2 prompts")
+    parser.add_argument("--brain-budget-usd", type=float, help="combined peak USD cap for both BrainAgent sides")
     parser.add_argument("--tts", action="store_true", help="show the match on the local TTS table")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--vision", action="store_true", help="send the in-memory tactical PNG to the model")
@@ -149,7 +154,7 @@ async def terminal_magic(state: BattleState) -> ResolveMagicJudge:
                                      side=caster.side, option=int(raw), reason=reason)
 
 
-async def match(args: argparse.Namespace) -> LiveState:
+async def match(args: argparse.Namespace, *, brain_transport=None, brain_renderer=None, brain_budget=None) -> LiveState:
     if not isfinite(args.pace) or args.pace < 0:
         raise ValueError("pace must be finite and nonnegative")
     if not isfinite(args.timeout) or args.timeout <= 0:
@@ -157,6 +162,8 @@ async def match(args: argparse.Namespace) -> LiveState:
     if args.faction_terrain and (args.short or args.rules < 12):
         raise ValueError("faction terrain setup requires --rules 12 or later")
     brain_enabled = "brain" in (args.red, args.blue)
+    brain_profile = getattr(args, "brain_profile", "pure-search")
+    l2_enabled = brain_enabled and brain_profile in PROFILES[1:]
     if args.short and brain_enabled:
         raise ValueError("brain requires a five-round battle")
     if args.short and "tool-ai" in (args.red, args.blue):
@@ -249,10 +256,19 @@ async def match(args: argparse.Namespace) -> LiveState:
         prompt_state = initial or LiveState.model_validate(load_scenario().model_dump())
         shared_prompt = MatchPrompt.build(prompt_state, ModelChoice.model_json_schema())
     tool_prompt = build_prompt(initial) if "tool-ai" in (args.red, args.blue) else None
-    api_key = read_api_key() if {"ai", "tool-ai"} & {args.red, args.blue} or args.judge_model else ""
+    uses_legacy_key = {"ai", "tool-ai"} & {args.red, args.blue} or args.judge_model
+    api_key = read_api_key() if uses_legacy_key or (l2_enabled and brain_transport is None) else ""
+    if l2_enabled:
+        cap = getattr(args, "brain_budget_usd", None)
+        if brain_budget is not None and cap is not None:
+            raise ValueError("provide either --brain-budget-usd or an injected BrainBudget")
+        brain_budget = brain_budget if brain_budget is not None else BrainBudget(
+            total_usd=cap, max_calls=2 * call_limit, max_calls_per_side=call_limit)
+        brain_client = DeepSeekClient(api_key=api_key if brain_transport is None else "",
+                                     transport=brain_transport, timeout=args.timeout)
     judge = DeepSeekJudge(api_key, args.judge_model, args.timeout) if args.judge_model else None
     if brain_enabled:
-        folder = "brain_b2a"
+        folder = "brain_b3a" if l2_enabled else "brain_b2a"
     elif not args.short and args.rules >= 10:
         folder = {10: "phase5b", 11: "phase5c", 12: "phase5d", 13: "phase5e"}[args.rules]
     elif tool_prompt:
@@ -276,7 +292,13 @@ async def match(args: argparse.Namespace) -> LiveState:
                 case "script":
                     players[side] = ScriptPlayer()
                 case "brain":
-                    players[side] = BrainPlayer(side, profile=getattr(args, "brain_profile", "pure-search"), roster_bytes=roster_bytes)
+                    operational = OperationalPlanner(
+                        brain_client, brain_budget, profile=brain_profile, model=args.model,
+                        thinking=getattr(args, "thinking", "auto"), vision=getattr(args, "brain_vision", False),
+                        renderer=brain_renderer, roster_bytes=roster_bytes,
+                    ) if l2_enabled else None
+                    players[side] = BrainPlayer(side, profile=brain_profile, roster_bytes=roster_bytes,
+                                                operational=operational)
                 case "terminal":
                     players[side] = TerminalPlayer()
                 case "tts":
@@ -332,8 +354,13 @@ async def match(args: argparse.Namespace) -> LiveState:
             summary["judge_calls"] = len(judge_rows)
             metrics = {"summary": summary, "calls": rows, "judge": judge_rows, "tools": tools, "windows": windows}
             if brain_enabled:
-                metrics["brain_metrics"] = summarize_brain(
-                    player for player in players.values() if isinstance(player, BrainPlayer))
+                brains = tuple(player for player in players.values() if isinstance(player, BrainPlayer))
+                metrics["brain_metrics"] = summarize_brain(brains)
+                trace = [row for player in brains if player.operational is not None for row in player.operational.trace]
+                trace.sort(key=lambda row: int(row["window_id"].rsplit(":", 1)[1]))
+                with (output / "brain_trace.jsonl").open("w", encoding="utf-8") as stream:
+                    for row in trace:
+                        stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
             (output / "metrics.json").write_text(
                 json.dumps(metrics, indent=2, ensure_ascii=False) + "\n",
                 encoding="utf-8",
