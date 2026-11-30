@@ -1,6 +1,6 @@
 # 战锤推演智能体（BrainAgent）PRD 与详细技术设计书
 
-- **文档状态**：v1.4 — **Phase B1 `✅ 已验收（e4802f9）`**；**Phase B2a `🧊 Frozen（已对齐可开工，用户授权推进 B2/B3 离线片）`**；Phase B2b / B3a 待前片验收后逐片冻结；**Phase B3b（付费实测）须用户单独审批美元上限**
+- **文档状态**：v1.5 — **Phase B1 `✅ 已验收（e4802f9）`** · **Phase B2a `✅ 已验收（d24d5d5）`**；**Phase B2b `🧊 Frozen（已对齐可开工）`**；Phase B3a 待 B2b 验收后冻结；**Phase B3b（付费实测）须用户单独审批美元上限**
 - **适用代码基线**：`tabletop-arena` `v13`（Git 根提交 `85caef7` 起；支持 AoS4 规则修订版 `v8`–`v13`，离线 B1 首验锚定 `v13`，详见 [当前工程基线](../00-project-status.md)）
 - **新增模块命名空间**：`arena/brain/`（B2a 起接入 CLI 选手标识 `--red brain` / `--blue brain`；B1 保持纯离线底座）
 - **默认模型选型**：`deepseek-flash`（服务模型 `DeepSeek-V4.1-Flash-1017`，按层动态开关 `thinking`，支持图像），L1 可选配置切换 `deepseek-v4-pro`（纯文本，不支持图像）
@@ -376,8 +376,8 @@ flowchart LR
 | 里程碑 | 交付模块与范围 | 放行门禁与硬性证据（DoD） |
 | --- | --- | --- |
 | **B1 · 离线工具底座**<br>（✅ 已验收，`e4802f9`） | `arena/brain/{__init__,knowledge,candidates,evaluator,probe}.py` + 离线探针与单测。外置估值旁表（不改 `Unit`）、少量高价值移动/攻防候选、薄版 v13 评分与缓存负例测试。 | **已于 2026-11-30 独立验收通过（0 返工）**：355/355 单测、48/48 回放、移动 23/23 & 攻击 7/7 合法、7/7 有解覆盖、偏移均值 0.014″、10/10 缓存负例、33 模热评 P95 0.340 ms。见 [B1 验收结论](../handoffs/brain-b1-acceptance.md)。 |
-| **B2a · 38 窗纯引擎基线**<br>（🧊 `Frozen`，已授权开工） | `arena/brain/{compiler,player}.py` + `match_cli.py` 接入 `--red/--blue brain --brain-profile pure-search`。覆盖全 38 选手窗确定性策略与 2 裁判窗阻断、空菜单/重试防死循环、多模实盘走位核验。 | 详见 [§7.2 Phase B2a 冻结开工单](#b2a-freeze-order)（**0 付费 API**；355+ 新增单测全绿；48 回放不变；v13 官方三图配对打满五轮零非法/崩溃/兜底）。 |
-| **B2b · 有界束搜索** | `arena/brain/search.py`（深 1–2 / 束宽 2–4 起步，优先移动与锁骰后攻击，试点冲锋双分支与交替近战）。透传统一 `SearchBudget` 截止时间。 | **0 外部 API**；记录预算截断与覆盖明细；Phase 4 原版 8 残局在固定版本复验（拟议 **≥ 7/8**）；对 B2a 同种子对比展现正向净胜率/VP 提升。 |
+| **B2a · 38 窗纯引擎基线**<br>（✅ 已验收，`d24d5d5`） | `arena/brain/{compiler,player,accept_b2a}.py` + `match_cli.py` 接入 `--red/--blue brain --brain-profile pure-search`。 | **已于 2026-11-30 独立验收通过（0 返工）**：367/367 单测、48/48 回放不变、38+2 窗全覆盖、三图 6 局 4W-2L (+5.33 VP) 零非法/兜底/API。见 [B2a 验收结论](../handoffs/brain-b2a-acceptance.md)。 |
+| **B2b · 有界束搜索**<br>（🧊 `Frozen`，已授权开工） | `arena/brain/search.py` + `accept_b2b.py`（深 1–2 / 束宽 2–4、统一 `SearchBudget` 透传、冲锋双分支、交替近战 Minimax、战术微决策升级）。 | 详见 [§7.3 Phase B2b 冻结开工单](#b2b-freeze-order)（**0 付费 API**；Phase 4 原版 8 残局 **≥ 7/8**；三图 6 局零非法/兜底/API + 对 B2a 同种子消融对比）。 |
 | **B3a · L2 离线契约与硬预算** | `intents.py`, `operational.py`, `llm.py`（离线假客户端全覆盖）。验证 Schema 严格校验、过期计划、空/截断 JSON、重试上界、并发最坏情况预授权与安全退路。 | **0 外部 API**；假客户端覆盖全部异常与预算边界且旧 `ai`/`tool-ai` 回归全绿。 |
 | **B3b · 获准小额 Flash 实测** | 经用户单独授予付费额度后，按“纯文本 JSON → Thinking+JSON → Thinking+JSON+Flash PNG”阶梯实测。 | 记录首响/完成时延、合法 JSON 率、真实与未确认费用及跨单位协同日志证据；6 局配对仅作摸底校准，不作最终胜率定论。 |
 | **B4 · L1 战略层与 Monitor** | `strategist.py`, `monitor.py`, `memory.py`。接入 `ChoosePriority` 双回合推演、五轮战略计划、触发冷却、版本化记忆与分层调用/费用/时延上限。 | 同种子对 B2/B3 消融；分场景分项报端到端与 P95（拆分菜单/搜索/LLM）；每方与整场费用严格不破硬上限；12 局验趋势；TTS 环回随主线 C 决策单列。 |
@@ -418,9 +418,9 @@ flowchart LR
 
 <a id="b2a-freeze-order"></a>
 
-### 7.2 Phase B2a 冻结开工单（`Frozen（已对齐可开工）`）
+### 7.2 Phase B2a 冻结开工单（✅ `已独立验收通过 · d24d5d5`）
 
-> **当前状态**：🧊 **`Frozen（已对齐可开工）`** — 用户已于 2026-11-30 指示连续推进 B2/B3；按正交切片与零付费红线，先执行 **B2a（纯引擎 38 窗确定性选手基线，0 付费 API）**，独立验收后再逐片冻结 B2b 与 B3a；付费 B3b 另行呈报美元限额审批。
+> **当前状态**：✅ **`已独立验收通过（0 返工）`** — 2026-11-30 由代码端交付（commit `d24d5d5`），PM 已完成独立审计签字，详见 [brain-b2a-acceptance.md](../handoffs/brain-b2a-acceptance.md)。以下保留原冻结契约作为审计依据。
 
 1. **核心范围**：
    - 在 `arena/brain/` 下实现插件式选手 `BrainPlayer` 与全量 38+2 窗口确定性路由器/执行器（如 `compiler.py`、`player.py`，复用 B1 `knowledge.py` / `candidates.py` / `evaluator.py`）；
@@ -444,6 +444,39 @@ flowchart LR
    - 增补真实双 380 快照上**多模单位（5 模 Liberators、3 模椭圆 Palladors、20 模 Clanrats）**的走位采样验证，报告合法率与实际质心偏移；
    - 官方 v13 Aqshy **三张地图配对五轮实战**（`into_the_fire`、`bloodstained_coasts`、`avalanche_of_ash`，双 380 表，`brain(pure-search)` vs `script` 红蓝互换共 6 场固定种子全五轮对局）：**0 非法提交、0 崩溃、0 兜底窗、0 外部 API**，6 份生成 `replay.jsonl` 100% 通过 `arena.replay.restore()`，并记录配对胜率、净 VP、分项耗时与 `brain_metrics`；
    - `arena match` 默认 `--rules 9`、`--red/--blue script` 行为 100% 不变。
+
+---
+
+<a id="b2b-freeze-order"></a>
+
+### 7.3 Phase B2b 冻结开工单（`Frozen（已对齐可开工）`）
+
+> **当前状态**：🧊 **`Frozen（已对齐可开工）`** — Phase B2a 已独立验收通过（`d24d5d5`），现放行 **Phase B2b · 有界期望束搜索与战术残局升级**（全程 **0 付费 DeepSeek API**）。
+
+1. **核心模块与算法契约**：
+   - 新增 `arena/brain/search.py` 并集成进 `BrainPlayer`（默认 `pure-search` 开启搜索，同时支持 `search=False` 开关保留 B2a 单窗确定性基线供同种子消融对比）：
+     1. **统一合作式限时与预算统计**：每个决策窗创建单一绝对截止时间（默认 `0.35 s`，不含完整菜单构造），先锁至少 1 个经引擎验证的合法根候选，再将剩余时间透传给 `SearchBudget` 与 `move_preview.preview(..., seconds=remaining)`；超时立即返回当前已验证最优候选，严禁因超时触发非法提交或兜底。`brain_metrics` 记录 `search_ms`（总量/P95）、`budget_truncations`、`nodes_expanded`、`max_depth_reached`。
+     2. **零深拷贝与离散代表分支**：严格采用稀疏不可变状态共享（禁止 `model_copy(deep=True)`）与独立试投引擎；对含随机伤害/冲锋结果的分支使用少量带精确概率的离散代表状态（例如击毁 / 重创 / 存活，或冲锋成功 / 失败），并在复杂反应/伤害池/裁判边界显式截断，禁止单一期望状态盲推。
+     3. **三类核心搜索**：
+        - **移动 / 射击 / 锁骰后 `allocate_attacks` 有界束搜索**：深度 **1–2**、束宽 **2–4**（覆盖当前及下一同阶段待激活友军协同或一层对手威胁近似）；
+        - **冲锋期望双分支试点**：`begin_charge` / `charge_reroll` 展开成功（权重 $p$）与原地失败（权重 $1-p$）两分支，计入距离、目标控点、重掷 CP 机会成本；
+        - **交替近战 Minimax 试点（2–4 ply）**：在 `combat`（`begin_fight`）/ `fight_target` 中复用 `combat_v8.fight_candidates` 与 `order_of` 模拟 `Strike-first → 正常交替 → Strike-last`，优先激活能抢先削弱/击杀尚未出刀敌军的交战点。
+     4. **通用战术微决策升级（严禁按残局名称硬编码）**：
+        - `rally`：结合 `tactics.rally_summary` / 精确期望回血与回模概率对比 CP 影子价值；
+        - `move` / `begin_maneuver`（撤退 vs 守点）：权衡撤退致命伤 + 失点成本 vs 留守控点与战力；
+        - `move` 候选补充：确保涵盖林地/遮蔽位、`Guarded Hero` 护卫位及绕墙航点目标位，与 `Evaluator` 联动；
+        - `reaction`：综合 All-out Attack / Defence 期望伤害差与目标生存跃迁对比 CP 影子价值；
+        - `choose_priority`：按双方威胁距离、控点与双回合节奏评估先/后手收益。
+2. **允许与禁止改动边界**：
+   - **允许**：新增 `arena/brain/{search.py, accept_b2b.py}`、更新 `arena/brain/{compiler,player,candidates,evaluator}.py`（须保住 B1 探针与 B2a 全部测试不退化）、新增 `tests/test_brain_b2b.py`、输出 `output/brain_b2b/report.json`、更新 `docs/00-project-status.md` 与 `docs/feedback/brain_b2b_feedback.md`。
+   - **严禁**：修改 `arena/model.py`、`arena/engine.py`、`arena/battle.py`、`arena/live.py`、`arena/replay.py`、`arena/season_v10.py`、`arena/agent.py`、`arena/tool_agent.py`、`arena/phase4_puzzles.py`（只读复用）、`arena/tts/arena.lua`、`arena/tts/hud.xml`、PM 文档 `docs/specs/*`、`docs/roadmap.md`、`docs/handoffs/*-acceptance.md`；**0 付费 DeepSeek API 与 0 外部联网**。
+3. **B2b 硬性放行门槛（DoD）**：
+   - 全量单测全绿（既有 367/367 + 新增 B2b 单测，覆盖有界束搜索、冲锋双分支、交替近战 Minimax、统一预算截断零兜底、无深拷贝隔离性）；
+   - 全部 **48/48 份 `v1–v13` 历史回放**与 B1 探针 100% 通过；
+   - **Phase 4 原版 8 道残局（`arena.phase4_puzzles.positions()`，v8 固定版本，0 API）**：离线零模型得分 **≥ 7/8**，并逐题记录决策与理由（严禁按残局名硬编码）；
+   - **官方 v13 三图配对验证（`into_the_fire`、`bloodstained_coasts`、`avalanche_of_ash`，双 380 表，固定种子 12，红蓝互换）**：
+     1. **B2b vs `script`（6 局）**：6/6 打满五轮无损复原，**0 非法提交、0 崩溃、0 兜底、0 API**，记录配对胜率、净 VP、预算截断与分项耗时；
+     2. **B2b（`search=True`）vs B2a（`search=False`）同种子配对消融（6 局）**：6/6 打满无损复原，输出配对胜率与净 VP 差，验证搜索层正向贡献（或诚实定位分图差异）。
 
 ---
 
