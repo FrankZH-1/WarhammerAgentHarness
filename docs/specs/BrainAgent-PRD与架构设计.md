@@ -1,6 +1,6 @@
 # 战锤推演智能体（BrainAgent）PRD 与详细技术设计书
 
-- **文档状态**：v1.8 — **Phase B1 `✅` · B2a `✅` · B2b `✅` · B3a `✅` · B3b `✅ 已验收（f711b5b，全 5 切片 0 返工）`**；Phase B4–B5 待后续切片冻结与授权
+- **文档状态**：v1.9 — **Phase B1–B3b 全部 5 切片 `✅ 已验收（25313e0，0 返工）`**；**自 B4 起路线正式升级为 Tool-First（H1–H3 → 阶段二极薄调度壳），详见现行权威开工单 [brain_harness_tool_first_spec.md](brain_harness_tool_first_spec.md)**（`llm.py` 冻结留作阶段二直用，`operational.py` / `intents.py` 暂停迭代但保持现有测试通过）
 - **适用代码基线**：`tabletop-arena` `v13`（Git 根提交 `85caef7` 起；支持 AoS4 规则修订版 `v8`–`v13`，离线 B1 首验锚定 `v13`，详见 [当前工程基线](../00-project-status.md)）
 - **新增模块命名空间**：`arena/brain/`（B2a 起接入 CLI 选手标识 `--red brain` / `--blue brain`；B1 保持纯离线底座）
 - **默认模型选型**：`deepseek-flash`（服务模型 `DeepSeek-V4.1-Flash-1017`，按层动态开关 `thinking`，支持图像），L1 可选配置切换 `deepseek-v4-pro`（纯文本，不支持图像）
