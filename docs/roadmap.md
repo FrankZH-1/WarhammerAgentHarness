@@ -2,7 +2,7 @@
 
 - **维护角色**：PM / Architect（跨线排期与契约统筹）
 - **更新日期**：2026-11-30
-- **代码基线**：`v13` + BrainAgent B1/B2a/B2b（提交 `5a23d56`；单测 `377/377`、历史回放 `48/48`、Phase 4 8 残局 `8/8`、5×2000 分双审计 `0 findings`，详见 [当前工程基线](00-project-status.md)）
+- **代码基线**：`v13` + BrainAgent B1–B3a（提交 `fa4532a`；单测 `390/390`、历史回放 `48/48`、Phase 4 8 残局 `8/8`、5×2000 分双审计 `0 findings`，详见 [当前工程基线](00-project-status.md)）
 - **关联入口**：[项目总索引](INDEX.md) · [工程手册与主线台账](specs/engineering_playbook.md#main-ledger) · [Phase 6 总架构](specs/phase6_architecture.md) · [BrainAgent PRD](specs/BrainAgent-PRD与架构设计.md)
 
 ---
@@ -28,7 +28,7 @@ flowchart LR
     subgraph B["主线 B · BrainAgent 智能线 (B1–B5)"]
         B1["B1: 离线估值旁表 + 候选采样 + V(s)\n(✅ 已验收 · e4802f9)"]
         B2["B2a ✅ (d24d5d5) → B2b ✅ (5a23d56)\n8/8 残局 · 12/12 五轮零非法"]
-        B3["B3a/B3b: 意图 DSL + L2 参谋 + API 适配\n(🚀 B3a Frozen 开发中；B3b 已授权实测)"]
+        B3["B3a ✅ (fa4532a) → B3b: 真实 Flash 实测\n(🚀 B3b Frozen 实测中)"]
         B4["B4: L1 战略层(开思考) + Monitor + 成本门禁"]
         B5["B5: 48 题残局库 + 正式联赛 + 受控复盘"]
         B1 --> B2 --> B3 --> B4 --> B5
@@ -68,7 +68,7 @@ flowchart LR
 
 ### 主线 B · BrainAgent 智能选手线
 
-> 权威规格：[BrainAgent PRD v1.6](specs/BrainAgent-PRD与架构设计.md) · [技术评估](handoffs/brain-agent-eval.md) · [B1 验收](handoffs/brain-b1-acceptance.md) · [B2a 验收](handoffs/brain-b2a-acceptance.md) · [B2b 验收](handoffs/brain-b2b-acceptance.md)
+> 权威规格：[BrainAgent PRD v1.7](specs/BrainAgent-PRD与架构设计.md) · [技术评估](handoffs/brain-agent-eval.md) · [B1 验收](handoffs/brain-b1-acceptance.md) · [B2a 验收](handoffs/brain-b2a-acceptance.md) · [B2b 验收](handoffs/brain-b2b-acceptance.md) · [B3a 验收](handoffs/brain-b3a-acceptance.md)
 
 | 阶段 | 状态 | 核心范围 | 依赖与放行红线 |
 | --- | --- | --- | --- |
@@ -76,7 +76,8 @@ flowchart LR
 | **B1 · 离线工具与评估底座** | ✅ **已验收（0 返工，`e4802f9`）** | 外置兵力估值旁表（不改 `Unit` 模型）、权威校验移动/攻防候选、薄版 v13 评分 $V(s)$ 与独立探针 `python -m arena.brain.probe` | **0 付费 API**；355/355 单测、48/48 回放不变；移动 23/23 & 攻击 7/7 合法、7/7 有解覆盖、全分母偏移均值 0.014″；10/10 缓存负例；33 模热评 P95 0.340 ms（105/153 模单列诊断） |
 | **B2a · 38 窗纯引擎基线** | ✅ **已验收（0 返工，`d24d5d5`）** | 插件式 `pure-search` 选手 + 全 38 选手窗确定性基线、2 裁判窗阻断、多模实盘采样与三图 6 局配对 | **0 付费 API**；367/367 单测、48/48 回放不变；6/6 五轮零非法/兜底/崩溃，4W-2L (+5.33 VP vs `script`) |
 | **B2b · 有界束搜索** | ✅ **已验收（0 返工，`5a23d56`）** | `search.py` 有界束搜索（深 1–2 / 宽 3）、冲锋双分支、交替近战 3-ply Minimax、统一 `SearchBudget` 透传、Phase 4 8 残局 | **0 付费 API**；377/377 单测、48/48 回放不变；**Phase 4 8 残局 8/8 满分**；12/12 局零非法/兜底/崩溃（对 `script` 5W-1L +20.50 VP） |
-| **B3a / B3b · L2 协同与 API 适配** | 🚀 **B3a Frozen 开发中**；B3b 已获用户付费实测授权 | **B3a**：离线 Mock 验意图 Schema/过期/错误/最坏情况硬预算；**B3b**：真实 DeepSeek Flash 文本 → Thinking+JSON → Flash PNG 阶梯实测与配对摸底 | B3a 0 外部请求全覆盖；B3b 完整记录真实/未确认费用、时延、合法率与跨单位协同证据 |
+| **B3a · L2 离线契约与硬预算** | ✅ **已验收（0 返工，`fa4532a`）** | `intents.py`、`llm.py`（`BrainBudget` 原子最坏预授权）、`operational.py`、CLI 扩展与 `brain_trace.jsonl` | **0 付费 API**；390/390 单测、48/48 回放不变；全异常降级与五轮 Mock 对局验证激活/集火/中文解说 |
+| **B3b · 真实 Flash 阶梯实测** | 🚀 **Frozen，实测中（已授权）** | 真实 DeepSeek V4.1 Flash 三阶协议对照（文本 → Thinking → Thinking+PNG）+ 官方 v13 配对五轮摸底实测 | 完整记录真实/未确认费用、时延、合法率、缓存命中率与跨单位协同证据；`tests/` 保持 0 联网 |
 | **B4 · L1 战略规划与 Monitor** | 📋 草案已对齐，待 B3 后授权 | 优先权双回合推演、五轮战略计划、触发式重规划、版本化记忆与冷却、分层预算与耗时门禁 | 同种子对 B2/B3 消融；每方/整场峰时成本硬封顶；公开中文解说合规 |
 | **B5 · 48 题残局、联赛与受控复盘** | 📋 草案已对齐，待 B4 后授权 | 冻结训练/盲测集与 48 题残局库、互换阵营/先后手正式联赛（带置信区间）、离线复盘产物审核入库 | 48 题盲测 ≥ 90%；消融证明各层正向贡献 |
 
@@ -98,14 +99,18 @@ flowchart LR
 1. **B1 与 Phase 6A-1a 零强耦合**：B1 采用**外置兵力估值旁表**而非修改 `Unit` 模型，完全绕开 `v13` 哈希投影脆性（见 [brain-agent-eval.md](handoffs/brain-agent-eval.md#点数兵力估值和回放)），因此 B1 可独立离线推进，不阻塞也不强依赖 6A-1a。
 2. **B2b / B4 大桌性能与 6A-1a 协作点**：实测 M5（153 模）单次完整移动菜单需 8.4–8.6 秒、小桌（33 模）需 376 ms。在 6A-1a 交付 `engaged_units` AABB 宽相与局部查询缓存（或后续冻结有界菜单接口）之前，BrainAgent 的 `350 ms` 搜索预算**不包含完整菜单构造时间**，且大桌性能单列诊断。
 3. **v14 目录接入节奏**：BrainAgent 首验锚定 `v13`；待 6A-1a 验收并交付 `ResolvedRoster` 与 `CatalogSnapshot` 后，BrainAgent 估值旁表可直接消费 v14 目录原生审核点数，避免重复造轮子。
-4. **两条全局硬治理门禁**：
-   - **零付费 DeepSeek 默认纪律**：在用户对具体试验切片（如 B3b/B4/B5）给出明确美元上限与授权前，所有开发、测试与验收保持 **0 次付费 API 调用**。
-   - **回放与默认 CLI 向后冻结**：任意主线改动不得破坏既有 `v1–v13` 48 份回放原件/摘要/终局；`arena match` 默认 `--rules 9`、`abilities compile` 默认 `--rules 10`、`preflight` 默认 `v13` 保持不变。
+4. **三条全局硬治理门禁**：
+   - **零付费 DeepSeek 默认纪律**：在用户对具体试验切片（如 B3b/B4/B5）给出明确授权前，所有开发、测试与验收保持 **0 次付费 API 调用**；获准付费实测时完整记账已确认与未确认费用。
+   - **回放与默认 CLI 向后冻结**：任意主线改动不得破坏既有 `v1–v13` 48 份回放原件/摘要/终局；`arena match` 默认 `--rules 9`、`abilities compile` 默认 `--rules 10`、`preflight` 默认 `v13`、`--brain-profile` 默认 `pure-search` 保持不变。
+   - **每完成一个 Phase 必查 Codex 额度与自动定时续跑（严格执行）**：
+     1. 每完成一个 Phase（如 B1 / B2a / B2b / B3a / B3b）的独立验收后，开工下一 Phase 前**必须**执行 `codex_cmd.py status --thread <THREAD_ID>` 检查 `primary_remaining_percent`（5 小时剩余额度）与 `secondary_remaining_percent`（周剩余额度）；
+     2. 若 **5 小时剩余额度 `<= 10%`** 且 **周剩余额度 `>= 2%`**：**立即触发停止红线，严禁继续派发 Codex 开发或请求重置**；读取 `primary_resets_at`（5 小时窗口重置时间戳），计算 `DurationSeconds = max(60, primary_resets_at - now + 90)` 设定一次性定时唤醒闹钟，待额度重置后自动唤醒并继续开工下一 Phase；
+     3. 当且仅当 **周剩余额度 `< 2%`** 时，按 [工程手册 §一](specs/engineering_playbook.md#working-rules) 执行周额度重置流程。
 
 ---
 
 ## 4. 决策状态清单
 
-1. **BrainAgent B1 / B2a / B2b（✅ 已验收结项）**：B1（`e4802f9`）、B2a（`d24d5d5`）、B2b（`5a23d56`）均 0 返工通过 PM 独立验收；当前推进 **B3a（离线契约与硬预算，0 API）**，验收后立即执行用户已授权的 **B3b（真实 DeepSeek Flash 实测，实测预算无上限，全量记账）**。
+1. **BrainAgent B1 / B2a / B2b / B3a（✅ 全部 0 返工验收结项）**：当前正推进已获用户实测授权的 **Phase B3b（真实 DeepSeek V4.1 Flash 阶梯联调与配对摸底）**；B3b 验收后将再次核查 Codex 额度并向用户汇报完整的 B2+B3 总结。
 2. **下一步排期（待定 ⏳）**：选择先启动 **BrainAgent B2a（纯引擎 38 窗确定性选手基线，0 付费 API）** 规格细化与冻结，还是先解除 **Phase 6A-1a** 暂停并开工。
 3. **TTS 表现线重启时机（继续暂缓 ⏸️）**：已确认 B4 前继续暂缓，待 Phase 6A-1 / BrainAgent 后续里程碑完成后统一开启表现专项。
