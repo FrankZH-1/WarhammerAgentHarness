@@ -1,6 +1,6 @@
 # 战锤推演智能体（BrainAgent）PRD 与详细技术设计书
 
-- **文档状态**：v1.2 — **Phase B1 `Frozen（已对齐可开工，已获用户授权）`**；Phase B2–B5 架构草案对齐中（已吸收代码端技术评估 [brain-agent-eval.md](../handoffs/brain-agent-eval.md)）
+- **文档状态**：v1.3 — **Phase B1 `✅ 已独立验收通过（0 返工，commit e4802f9）`**；Phase B2–B5 架构草案待按片冻结与授权（详见 [B1 验收结论](../handoffs/brain-b1-acceptance.md)）
 - **适用代码基线**：`tabletop-arena` `v13`（Git 根提交 `85caef7` 起；支持 AoS4 规则修订版 `v8`–`v13`，离线 B1 首验锚定 `v13`，详见 [当前工程基线](../00-project-status.md)）
 - **新增模块命名空间**：`arena/brain/`（B2a 起接入 CLI 选手标识 `--red brain` / `--blue brain`；B1 保持纯离线底座）
 - **默认模型选型**：`deepseek-flash`（服务模型 `DeepSeek-V4.1-Flash-1017`，按层动态开关 `thinking`，支持图像），L1 可选配置切换 `deepseek-v4-pro`（纯文本，不支持图像）
@@ -13,8 +13,8 @@
 
 - **目标与本轮范围。** BrainAgent 是选手策略线。本轮完成 PRD v1.1 与代码端评估报告的契约对齐，并准备 Phase B1 离线冻结开工单。B1 严格限定为赛前外置估值旁表、几何/攻防候选采样、薄版 v13 局面评分与离线探针报告；B2 的纯引擎选手接入与有界束搜索（B2a/B2b），以及 B3–B5 的 LLM 协同、战略层与联赛属于后续切片。
 - **已定边界。** 项目当前优先维护规则中间层。BrainAgent 正式动作沿用同一权威规则引擎、校验与事件链，严禁修改核心裁决语义或偷看随机流；Python 推演脱离 TTS 运行，TTS 表现层专项保持暂停；付费 DeepSeek 调用实行逐片单独授权（当前保持 **0 次付费调用**）。参见 [全局路线图](../roadmap.md)、[工程手册](engineering_playbook.md#working-rules) 与 [ToolAgent 历史基线](../history/阶段性开发指导.md#toolagent-baseline)。
-- **依赖和开工状态。** Phase 6A-1a 是 `v14` 目录与回放主线，BrainAgent 不在其交付门禁中。由于 B1 采用**外置兵力估值旁表**（不改动 `Unit` 模型与回放头），B1 在技术上脱离 6A-1a 直接基于现有 `v13` 工件离线推进；待 6A-1a 交付 `v14` 目录快照与移动菜单优化接口后，再于后续阶段按需对接。**用户已于 2026-11-30 拍板 §9 D1–D6，Phase B1 现已标记为 `Frozen（已对齐可开工）` 并正式授权进入开发；B2–B5 仍须逐片单独授权。**
-- **验收状态。** 代码端已于 2026-11-30 出具 [技术评估报告](../handoffs/brain-agent-eval.md)，完成本机 M1 真实性能探针、v13 哈希兼容性探针、38+2 决策窗口全量核对与 DeepSeek V4.1 官方 API 协议核查。所有工程修正与用户拍板结论已锁定至本 v1.2 文档及 [§7.1 Phase B1 冻结开工单](#b1-freeze-order)。
+- **依赖和开工状态。** Phase 6A-1a 是 `v14` 目录与回放主线，BrainAgent 不在其交付门禁中。**Phase B1 已于 2026-11-30 完成交付（`e4802f9`）并通过 PM 独立全量验收（0 返工，见 [B1 验收结论](../handoffs/brain-b1-acceptance.md)）**；下一步候选切片为 **Phase B2a（纯引擎 38 窗基线）**，B2–B5 仍须逐片冻结并获用户明确授权。
+- **验收状态。** 代码端已出具 [技术评估报告](../handoffs/brain-agent-eval.md) 与 [B1 工程回执](../feedback/brain_b1_feedback.md)，PM 已完成 B1 独立验收签字（355/355 单测、48/48 回放、23/23 移动与 7/7 攻击权威合法、7/7 有解覆盖、全分母偏移均值 0.014″、10/10 缓存负例、33 模热路径 P95 0.340 ms）。
 
 ### 代码端核实结果与本版吸收摘要
 
@@ -375,7 +375,7 @@ flowchart LR
 
 | 里程碑 | 交付模块与范围 | 放行门禁与硬性证据（DoD） |
 | --- | --- | --- |
-| **B1 · 离线工具底座**<br>（🧊 `Frozen`，已授权开工） | `arena/brain/{__init__,knowledge,candidates,evaluator,probe}.py` + 离线探针与单测。外置估值旁表（不改 `Unit`）、少量高价值移动/攻防候选、薄版 v13 评分与缓存负例测试。**零 CLI 选手接线、零改动 `__main__.py`/`match_cli.py`、零 API、零 TTS、零核心回放/模型改动。** | 详见 [§7.1 Phase B1 冻结开工单](#b1-freeze-order)（339 单测 + 48 回放 100% 不变；输出候选 100% 引擎合法；固定有解例 100% 覆盖；修复偏移均值 ≤ 0.5″；33 模热路径 `V(s)` P95 < 3.0 ms）。 |
+| **B1 · 离线工具底座**<br>（✅ 已验收，`e4802f9`） | `arena/brain/{__init__,knowledge,candidates,evaluator,probe}.py` + 离线探针与单测。外置估值旁表（不改 `Unit`）、少量高价值移动/攻防候选、薄版 v13 评分与缓存负例测试。 | **已于 2026-11-30 独立验收通过（0 返工）**：355/355 单测、48/48 回放、移动 23/23 & 攻击 7/7 合法、7/7 有解覆盖、偏移均值 0.014″、10/10 缓存负例、33 模热评 P95 0.340 ms。见 [B1 验收结论](../handoffs/brain-b1-acceptance.md)。 |
 | **B2a · 38 窗纯引擎基线** | `arena/brain/{compiler,player}.py` + `--red/--blue brain --brain-profile pure-search`。覆盖全 38 选手窗确定性策略与 2 裁判窗阻断、空菜单/重试防死循环。 | **0 外部 API**；每个实际选手窗与裁判边界有定向单测；v13 官方三图互换阵营/先手打满五轮零非法提交、零崩溃；记录对 `script` 的配对胜率与 VP。 |
 | **B2b · 有界束搜索** | `arena/brain/search.py`（深 1–2 / 束宽 2–4 起步，优先移动与锁骰后攻击，试点冲锋双分支与交替近战）。透传统一 `SearchBudget` 截止时间。 | **0 外部 API**；记录预算截断与覆盖明细；Phase 4 原版 8 残局在固定版本复验（拟议 **≥ 7/8**）；对 B2a 同种子对比展现正向净胜率/VP 提升。 |
 | **B3a · L2 离线契约与硬预算** | `intents.py`, `operational.py`, `llm.py`（离线假客户端全覆盖）。验证 Schema 严格校验、过期计划、空/截断 JSON、重试上界、并发最坏情况预授权与安全退路。 | **0 外部 API**；假客户端覆盖全部异常与预算边界且旧 `ai`/`tool-ai` 回归全绿。 |
@@ -387,9 +387,9 @@ flowchart LR
 
 <a id="b1-freeze-order"></a>
 
-### 7.1 Phase B1 冻结开工单（`Frozen（已对齐可开工）`）
+### 7.1 Phase B1 冻结开工单（✅ `已独立验收通过 · e4802f9`）
 
-> **当前状态**：🧊 **`Frozen（已对齐可开工）`** — 用户已于 2026-11-30 拍板确认 `D1=A, D2=A, D3=A, D4=A, D5=A+A, D6=同意` 并正式授权代码端（`code_phaseB`）按本契约实施 Phase B1。
+> **当前状态**：✅ **`已独立验收通过（0 返工）`** — 2026-11-30 由 `code_phaseB` 按本契约交付（commit `e4802f9`），PM 已完成独立审计签字，详见 [brain-b1-acceptance.md](../handoffs/brain-b1-acceptance.md)。以下保留原冻结契约作为审计依据。
 
 1. **首验规则版本与固定输入集（已锁定 D1=A, D2=A）**：
    - 首验版本：**`v13`**（0 付费 API，脱离 Phase 6A-1a `v14` 独立推进；`v1–v13` 48 份既有回放 100% 不可破坏；`v8–v12` 不在 B1 扩写专有策略）。
