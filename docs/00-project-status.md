@@ -1,6 +1,6 @@
 # 当前工程基线
 
-2026-11-28。本地最高规则与回放版本为 **v13**。常规 `match` 默认规则仍是 **v9**，`abilities compile` 默认 **v10**。`phase5d.py` 是 v12 验收驱动，v13 在常规对局中由 `--rules 13` 显式启用。开工权限和跨模块决策见总索引及主线台账。[项目总索引](INDEX.md) · [主线台账](specs/engineering_playbook.md#main-ledger) · [工程交接回执](feedback/engineering_handover_2026-11-28.md)
+2026-11-30。本地最高规则与回放版本为 **v13**。常规 `match` 默认规则仍是 **v9**，`abilities compile` 默认 **v10**。`phase5d.py` 是 v12 验收驱动，v13 在常规对局中由 `--rules 13` 显式启用。开工权限和跨模块决策见总索引及主线台账。[项目总索引](INDEX.md) · [主线台账](specs/engineering_playbook.md#main-ledger) · [工程交接回执](feedback/engineering_handover_2026-11-28.md)
 
 ## 规则与回放版本
 
@@ -36,10 +36,14 @@ v3–v7 为现行 CLI 的存量读取版本。v8–v13 可由 `match --rules N` 
 | AI 和观测 | [`agent.py`](../arena/agent.py)、[`tool_agent.py`](../arena/tool_agent.py)、`prompt.py`、[`tactics.py`](../arena/tactics.py)、`search_budget.py` 负责模型调用、提示和只读战术工具。通信与回放由 [`replay.py`](../arena/replay.py)、`spectator.py`、[`tts/`](../arena/tts/) 处理，`render.py`、`visuals.py`、`i18n.py` 负责图像及中文呈现。 |
 | 验收驱动 | `phase5a.py`–`phase5d.py`、`phase5e2b1.py`、`benchmark_3c3.py`、`benchmark_phase4.py`、`phase4_puzzles.py`、`scale_3c3.py` 保存专项复现入口。 |
 
+## BrainAgent B1 离线底座
+
+代码端已完成 B1，固定探针放行，待 PM 独立审计签字。交付包括估值旁表和静态对位、权威引擎校验的离线候选、v13 可解释评分及独立探针。移动候选复验 23/23，攻击候选 7/7，固定有解例 7/7。全 25 次移动采样的偏移口径均值 0.014″，33 模热评分 P95 为 0.202 ms。运行 `.venv/bin/python -m arena.brain.probe` 可获取报告。[B1 工程回执](feedback/brain_b1_feedback.md)
+
 ## 已复验
 
-- 全量自动化测试 **339/339 通过**，23 个测试文件，本次 14.748 秒。
-- 本地 v1–v13 **48/48 份 JSONL 复原通过**，本次 23.82 秒。其中 5 份是 Git 内测试夹具，43 份是本机 `output/` 的历史产物。新检出需保留或另行复制该目录才能复验全部 48 份。
+- 全量自动化测试 **355/355 通过**，含既有 339 项及 B1 新增 16 项，耗时 15.651 秒。
+- 本地 v1–v13 **48/48 份 JSONL 复原通过**，施工前后的原件 SHA-256、适用配置摘要和复原终局指纹均一致。其中 5 份是 Git 内测试夹具，43 份是本机 `output/` 的历史产物。新检出需保留或另行复制该目录才能复验全部 48 份。
 - 据专项回执，五场 2000 分对局共 7,035 条事件，终验双审计 `0 findings / 0 bugs / 0 obscuring exposures`。本次复原日志，专项重跑及审计结果沿用回执。[v13 修补回执](feedback/stress_2000pt_bugfix_feedback.md) · [专项终验](specs/stress_2000pt_dossier.md)
 
 ```bash
@@ -60,4 +64,4 @@ PY
 - **TTS 实机。** 3C3 有 33 模五轮和 120 模实机播通记录。v13 M2 实机只核实开局校准与暂停态，完整五轮实机播放待复核。1,694 步干跑与 TCP 环回有独立证据，20 种 Aqshy 事件仍缺专属中文字幕。专项排期暂缓。[工程回执](feedback/engineering_handover_2026-11-28.md)
 - **数据覆盖。** 2000 分实际输入为 New Recruit 格式夹具，官方网页原始导出兼容还需取证。Aqshy 已落地五张详图，其余七图进入 Phase 6A-M，特殊战卷和其余战团仍按 Phase 6 分片。[专项总案](specs/stress_2000pt_dossier.md) · [Phase 6 路线](specs/phase6_architecture.md#phase6-roadmap)
 - **底座与性能。** v14、目录、补丁和独立审计器已冻结待开工。v13 的递归配置投影仍需冻结。M5 移动菜单优化后的端到端收益待实测。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [Phase 6 评估](feedback/p6_eval_1_answer.md)
-- **AI 的验证口径。** Phase 4 最终补丁的同版双向付费镜像待复验。v12／v13 的付费 `ai`／`tool-ai` 实战缺证。BrainAgent B1 尚未授权。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [BrainAgent 评估](handoffs/brain-agent-eval.md)
+- **AI 的验证口径。** Phase 4 最终补丁的同版双向付费镜像待复验。v12／v13 的付费 `ai`／`tool-ai` 实战缺证。BrainAgent B1 待独立验收，B2 及之后的切片待单独授权。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [B1 工程回执](feedback/brain_b1_feedback.md)
