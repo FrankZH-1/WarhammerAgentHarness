@@ -1,6 +1,6 @@
 # 战锤推演智能体（BrainAgent）PRD 与详细技术设计书
 
-- **文档状态**：v1.5 — **Phase B1 `✅ 已验收（e4802f9）`** · **Phase B2a `✅ 已验收（d24d5d5）`**；**Phase B2b `🧊 Frozen（已对齐可开工）`**；Phase B3a 待 B2b 验收后冻结；**Phase B3b（付费实测）须用户单独审批美元上限**
+- **文档状态**：v1.6 — **Phase B1 `✅ 已验收（e4802f9）`** · **Phase B2a `✅ 已验收（d24d5d5）`** · **Phase B2b `✅ 已验收（5a23d56）`**；**Phase B3a `🧊 Frozen（已对齐可开工，离线 0 API）`**；**Phase B3b 已获用户付费实测授权（待 B3a 验收后冻结放行）**
 - **适用代码基线**：`tabletop-arena` `v13`（Git 根提交 `85caef7` 起；支持 AoS4 规则修订版 `v8`–`v13`，离线 B1 首验锚定 `v13`，详见 [当前工程基线](../00-project-status.md)）
 - **新增模块命名空间**：`arena/brain/`（B2a 起接入 CLI 选手标识 `--red brain` / `--blue brain`；B1 保持纯离线底座）
 - **默认模型选型**：`deepseek-flash`（服务模型 `DeepSeek-V4.1-Flash-1017`，按层动态开关 `thinking`，支持图像），L1 可选配置切换 `deepseek-v4-pro`（纯文本，不支持图像）
@@ -377,9 +377,9 @@ flowchart LR
 | --- | --- | --- |
 | **B1 · 离线工具底座**<br>（✅ 已验收，`e4802f9`） | `arena/brain/{__init__,knowledge,candidates,evaluator,probe}.py` + 离线探针与单测。外置估值旁表（不改 `Unit`）、少量高价值移动/攻防候选、薄版 v13 评分与缓存负例测试。 | **已于 2026-11-30 独立验收通过（0 返工）**：355/355 单测、48/48 回放、移动 23/23 & 攻击 7/7 合法、7/7 有解覆盖、偏移均值 0.014″、10/10 缓存负例、33 模热评 P95 0.340 ms。见 [B1 验收结论](../handoffs/brain-b1-acceptance.md)。 |
 | **B2a · 38 窗纯引擎基线**<br>（✅ 已验收，`d24d5d5`） | `arena/brain/{compiler,player,accept_b2a}.py` + `match_cli.py` 接入 `--red/--blue brain --brain-profile pure-search`。 | **已于 2026-11-30 独立验收通过（0 返工）**：367/367 单测、48/48 回放不变、38+2 窗全覆盖、三图 6 局 4W-2L (+5.33 VP) 零非法/兜底/API。见 [B2a 验收结论](../handoffs/brain-b2a-acceptance.md)。 |
-| **B2b · 有界束搜索**<br>（🧊 `Frozen`，已授权开工） | `arena/brain/search.py` + `accept_b2b.py`（深 1–2 / 束宽 2–4、统一 `SearchBudget` 透传、冲锋双分支、交替近战 Minimax、战术微决策升级）。 | 详见 [§7.3 Phase B2b 冻结开工单](#b2b-freeze-order)（**0 付费 API**；Phase 4 原版 8 残局 **≥ 7/8**；三图 6 局零非法/兜底/API + 对 B2a 同种子消融对比）。 |
-| **B3a · L2 离线契约与硬预算** | `intents.py`, `operational.py`, `llm.py`（离线假客户端全覆盖）。验证 Schema 严格校验、过期计划、空/截断 JSON、重试上界、并发最坏情况预授权与安全退路。 | **0 外部 API**；假客户端覆盖全部异常与预算边界且旧 `ai`/`tool-ai` 回归全绿。 |
-| **B3b · 获准小额 Flash 实测** | 经用户单独授予付费额度后，按“纯文本 JSON → Thinking+JSON → Thinking+JSON+Flash PNG”阶梯实测。 | 记录首响/完成时延、合法 JSON 率、真实与未确认费用及跨单位协同日志证据；6 局配对仅作摸底校准，不作最终胜率定论。 |
+| **B2b · 有界束搜索**<br>（✅ 已验收，`5a23d56`） | `arena/brain/search.py` + `accept_b2b.py`（深 1–2 / 宽 3、冲锋双分支、交替近战 3-ply Minimax、统一 `SearchBudget` 透传）。 | **已于 2026-11-30 独立验收通过（0 返工）**：377/377 单测、48/48 回放不变、**Phase 4 原版 8 残局 8/8 满分**、12/12 局零非法/兜底/API（对 `script` 5W-1L +20.50 VP；对 B2a 2W-4L −8.50 VP 定位移动预览截断瓶颈）。见 [B2b 验收结论](../handoffs/brain-b2b-acceptance.md)。 |
+| **B3a · L2 离线契约与硬预算**<br>（🧊 `Frozen`，已授权开工） | `arena/brain/{intents,llm,operational}.py` + `player.py`/`match_cli.py` 扩展（全离线 Mock 客户端）。 | 详见 [§7.4 Phase B3a 冻结开工单](#b3a-freeze-order)（**0 付费 API**；覆盖并发最坏预算、缺失 usage、空/截断 JSON、幻觉 ID、过期计划、Pro 禁图、思考参数与降级退路；旧 `ai`/`tool-ai` 零回归）。 |
+| **B3b · 获准 Flash 实测**<br>（✅ 用户已授权预算，待 B3a 验收后冻结） | 接入真实 DeepSeek API，按“纯文本 JSON → Thinking+JSON → Thinking+JSON+Flash PNG”阶梯实测与配对摸底。 | 记录首响/完成时延、合法 JSON 率、真实已结与未确认费用、缓存命中率及跨单位协同日志证据（6 局配对摸底校准）。 |
 | **B4 · L1 战略层与 Monitor** | `strategist.py`, `monitor.py`, `memory.py`。接入 `ChoosePriority` 双回合推演、五轮战略计划、触发冷却、版本化记忆与分层调用/费用/时延上限。 | 同种子对 B2/B3 消融；分场景分项报端到端与 P95（拆分菜单/搜索/LLM）；每方与整场费用严格不破硬上限；12 局验趋势；TTS 环回随主线 C 决策单列。 |
 | **B5 · 48 题盲测、正式联赛与复盘** | 冻结训练集与 48 题盲测集、配对联赛驱动 `league.py`、审核制离线复盘 `reflect` 与 `playbooks.json`。 | 48 题盲测 **≥ 90%**（报分项雷达）；预设样本量与置信区间的双向互换正式联赛证明 L1/L2/Search 各层正向贡献；付费编排另行授权。 |
 
@@ -449,9 +449,9 @@ flowchart LR
 
 <a id="b2b-freeze-order"></a>
 
-### 7.3 Phase B2b 冻结开工单（`Frozen（已对齐可开工）`）
+### 7.3 Phase B2b 冻结开工单（✅ `已独立验收通过 · 5a23d56`）
 
-> **当前状态**：🧊 **`Frozen（已对齐可开工）`** — Phase B2a 已独立验收通过（`d24d5d5`），现放行 **Phase B2b · 有界期望束搜索与战术残局升级**（全程 **0 付费 DeepSeek API**）。
+> **当前状态**：✅ **`已独立验收通过（0 返工）`** — 2026-11-30 由代码端交付（commit `5a23d56`），PM 已完成独立审计签字，详见 [brain-b2b-acceptance.md](../handoffs/brain-b2b-acceptance.md)。以下保留原冻结契约作为审计依据。
 
 1. **核心模块与算法契约**：
    - 新增 `arena/brain/search.py` 并集成进 `BrainPlayer`（默认 `pure-search` 开启搜索，同时支持 `search=False` 开关保留 B2a 单窗确定性基线供同种子消融对比）：
@@ -477,6 +477,43 @@ flowchart LR
    - **官方 v13 三图配对验证（`into_the_fire`、`bloodstained_coasts`、`avalanche_of_ash`，双 380 表，固定种子 12，红蓝互换）**：
      1. **B2b vs `script`（6 局）**：6/6 打满五轮无损复原，**0 非法提交、0 崩溃、0 兜底、0 API**，记录配对胜率、净 VP、预算截断与分项耗时；
      2. **B2b（`search=True`）vs B2a（`search=False`）同种子配对消融（6 局）**：6/6 打满无损复原，输出配对胜率与净 VP 差，验证搜索层正向贡献（或诚实定位分图差异）。
+
+---
+
+<a id="b3a-freeze-order"></a>
+
+### 7.4 Phase B3a 冻结开工单（`Frozen（已对齐可开工）`）
+
+> **当前状态**：🧊 **`Frozen（已对齐可开工）`** — Phase B2b 已独立验收通过（`5a23d56`），现放行 **Phase B3a · L2 作战参谋离线契约、意图编排与最坏情况硬预算**（本切片严格 **0 真实网络/付费 API 调用**，全部以可注入 Mock 传输验收；验收通过后立即进入已获授权的 B3b 真实 DeepSeek Flash 阶梯实测）。
+
+1. **核心模块与协议契约**：
+   - **`arena/brain/intents.py`**：
+     - 冻结 Pydantic 模型（继承 `arena.model.Data`）：`GoalKind`、`Stance`、`UnitIntent`、`PhasePlan`（及结构化校验辅助 `validate_phase_plan(plan, state, side)`）；
+     - 严格跨字段与实盘状态合法性校验：拒绝幻觉 `unit_id`、`target_unit_id`、`protect_unit_id`、`target_objective_id`、非本方/已行动单位进入 `activation_order`、以及已被 Aqshy Twist 移除的目标 ID。
+   - **`arena/brain/llm.py`**：
+     - 独立 DeepSeek V4.1 HTTP 协议适配器（**不改动 `arena/agent.py` / `arena/tool_agent.py`**），支持可注入传输函数 `transport` 供离线 Mock 与实网复用：
+       - 原生 HTTP JSON 顶层传 `thinking: {"type": "enabled" | "disabled"}`；开启思考时显式传 `reasoning_effort`（`"low" | "high" | "max"`）并**省略 `temperature`、`presence_penalty`、`frequency_penalty`**；Flash 仅思考模式允许 `top_p`（`0.95–1.0`）；
+       - **视觉能力门禁**：`deepseek-flash` 允许附加图像；`deepseek-v4-pro` **禁止图像输入**（若对 Pro 请求图像，显式拒绝或安全降级为纯文本并留痕）；
+       - 强制 `response_format: {"type": "json_object"}`；**仅对 `message.content` 做 JSON 与 Pydantic 校验**（不执行 `reasoning_content`）；`completion_tokens_details.reasoning_tokens` 仅记录观测，**绝不叠加到 `completion_tokens` 重复计费**；
+       - 完整处理空响应、截断（`finish_reason == "length"`）、非法 JSON、Schema 校验失败、幻觉 ID、拒绝、HTTP 4xx/5xx、超时与缺失 `usage`。
+     - **最坏情况预授权硬预算 `BrainBudget`**（线程安全 `Lock`）：
+       - 支持**每方上限 + 整场/全局上限**（允许设为 `None` 表示无硬封顶用于已授权自由实测，但仍完整记账）及调用/重试上限；
+       - 预授权按**零缓存命中 + 保守 UTF-8 文本与协议开销 + 图像上界（1,024 tok/图）+ 本次 `max_tokens`** 在公开峰时费率下全额预留；收到真实 `usage` 后按实结账；**超时或缺失 `usage` 时保留预留额不退回**，独立输出 `confirmed_peak_usd` 与 `unconfirmed_reserved_usd`；`2×历史均值` 仅作软预测字段，绝不用于放行硬上限。
+   - **`arena/brain/operational.py`**：
+     - 构造面向 Prefix Cache 复用的稳定 `system` 前缀（规则/军表摘要/L0 相关对位切片/`PhasePlan` JSON Schema 与示例）+ 紧凑动态阶段状态消息（可选附加战术图）；
+     - 仅在本方主阶段（`hero`/`move`/`shooting`/`charge`/`combat`/`end_turn`）首次需要策略决策时调用 L2 生成 `PhasePlan`（`forced` 窗、裁判窗与反应微窗绝不调 L2）；支持 `stale_plan` 过期判定（轮次/回合/阶段切换、目标死亡或已被移除、计划单位已行动）与单阶段重规划次数上限；
+     - 将有效 `PhasePlan` 编译为对 B2b `search_command` 的偏好权重/候选聚焦（引导激活顺序、`focus_fire_order`、占点/遮蔽/屏护移动偏好）并按 D5=A（硬核战术解说为主 + 少量阵营风味）生成经 `public_text` 清洗的中文解说；任何 LLM/预算/Schema/过期异常均平滑降级至已验证离线 B2b `pure-search`，**保证 0 非法提交、0 崩溃、0 兜底**。
+   - **`arena/brain/player.py` & `arena/match_cli.py`**：
+     - `--brain-profile` 扩充为 `("pure-search", "fast", "competitive")`，**默认仍保持 `"pure-search"`**（零误触付费 API）；新增 `--thinking`（`("auto", "on", "off")`，默认 `"auto"`）、`--brain-vision`（默认关闭，供 B3b 对照）与 `--brain-budget-usd`（可选硬封顶）；仅当任一方为 `brain` 且 profile 属于 `{"fast", "competitive"}`（且未注入离线 transport）时读取 `api_key`；
+     - 在 `metrics.json` 的 `brain_metrics` 中记录 L2 调用数、`reasoning_tokens`、缓存命中率、`confirmed_peak_usd` / `unconfirmed_reserved_usd`、`llm_ms`、Schema/过期/异常降级计数，并向对局输出目录写入可复盘的 `brain_trace.jsonl`（不改动 `replay.jsonl` 格式）。
+2. **允许与禁止改动边界**：
+   - **允许**：新增 `arena/brain/{intents.py, llm.py, operational.py}`，更新 `arena/brain/{player.py, search.py, compiler.py}` 与 `arena/match_cli.py`，新增 `tests/test_brain_b3a.py`，更新 `docs/00-project-status.md` 与 `docs/feedback/brain_b3a_feedback.md`。
+   - **严禁**：修改 `arena/model.py`、`arena/engine.py`、`arena/battle.py`、`arena/live.py`、`arena/replay.py`、`arena/season_v10.py`、`arena/agent.py`、`arena/tool_agent.py`、`arena/tts/arena.lua`、`arena/tts/hud.xml`、PM 文档；**B3a 验收全程 0 真实联网与 0 付费 DeepSeek 调用**。
+3. **B3a 硬性放行门槛（DoD）**：
+   - 既有 **377/377 单测**（含旧 `ai`/`tool-ai` 全套回归）+ 新增 `tests/test_brain_b3a.py` 全绿；
+   - 离线假客户端单测覆盖全部异常与边界：并发 `BrainBudget` 预留与结算、超时/缺 usage 保留预留额、Pro 禁图、思考模式省略 `temperature`/惩罚项、`reasoning_tokens` 不重复计费、空/截断/畸形 JSON、幻觉 ID、过期计划失效、服务异常平滑降级至已验证 B2b 动作；
+   - 端到端离线 Mock 五轮 v13 对局通过：证明 `PhasePlan` 确实引导跨单位激活顺序/集火与中文解说，生成 `brain_trace.jsonl` 且 `replay.jsonl` 经 `arena.replay.restore()` 无损复原，0 非法/0 兜底/0 崩溃/0 外部请求；
+   - 全部 **48/48 历史回放**与 B1 探针继续 `PASS`，`arena match` 默认 `--rules 9`、`--red/--blue script`、`--brain-profile pure-search` 保持不变。
 
 ---
 

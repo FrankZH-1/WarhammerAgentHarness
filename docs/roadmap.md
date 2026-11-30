@@ -2,7 +2,7 @@
 
 - **维护角色**：PM / Architect（跨线排期与契约统筹）
 - **更新日期**：2026-11-30
-- **代码基线**：`v13` + BrainAgent B1/B2a（提交 `d24d5d5`；单测 `367/367`、历史回放 `48/48`、5×2000 分双审计 `0 findings`，详见 [当前工程基线](00-project-status.md)）
+- **代码基线**：`v13` + BrainAgent B1/B2a/B2b（提交 `5a23d56`；单测 `377/377`、历史回放 `48/48`、Phase 4 8 残局 `8/8`、5×2000 分双审计 `0 findings`，详见 [当前工程基线](00-project-status.md)）
 - **关联入口**：[项目总索引](INDEX.md) · [工程手册与主线台账](specs/engineering_playbook.md#main-ledger) · [Phase 6 总架构](specs/phase6_architecture.md) · [BrainAgent PRD](specs/BrainAgent-PRD与架构设计.md)
 
 ---
@@ -27,8 +27,8 @@ flowchart LR
 
     subgraph B["主线 B · BrainAgent 智能线 (B1–B5)"]
         B1["B1: 离线估值旁表 + 候选采样 + V(s)\n(✅ 已验收 · e4802f9)"]
-        B2["B2a ✅ (d24d5d5) → B2b: 有界束搜索\n(🚀 B2b Frozen 开发中)"]
-        B3["B3a/B3b: 意图 DSL + L2 参谋 + API 适配"]
+        B2["B2a ✅ (d24d5d5) → B2b ✅ (5a23d56)\n8/8 残局 · 12/12 五轮零非法"]
+        B3["B3a/B3b: 意图 DSL + L2 参谋 + API 适配\n(🚀 B3a Frozen 开发中；B3b 已授权实测)"]
         B4["B4: L1 战略层(开思考) + Monitor + 成本门禁"]
         B5["B5: 48 题残局库 + 正式联赛 + 受控复盘"]
         B1 --> B2 --> B3 --> B4 --> B5
@@ -68,15 +68,15 @@ flowchart LR
 
 ### 主线 B · BrainAgent 智能选手线
 
-> 权威规格：[BrainAgent PRD v1.5](specs/BrainAgent-PRD与架构设计.md) · [技术评估](handoffs/brain-agent-eval.md) · [B1 验收](handoffs/brain-b1-acceptance.md) · [B2a 验收](handoffs/brain-b2a-acceptance.md)
+> 权威规格：[BrainAgent PRD v1.6](specs/BrainAgent-PRD与架构设计.md) · [技术评估](handoffs/brain-agent-eval.md) · [B1 验收](handoffs/brain-b1-acceptance.md) · [B2a 验收](handoffs/brain-b2a-acceptance.md) · [B2b 验收](handoffs/brain-b2b-acceptance.md)
 
 | 阶段 | 状态 | 核心范围 | 依赖与放行红线 |
 | --- | --- | --- | --- |
 | **v1 `ai` / v2 `tool-ai`** | ✅ 历史基线 | 单轮盲选 + 3 轮只读战术工具（Phase 4 残局 8/8；v12/v13 付费实战未验收） | 作为后续 B3/B4 对照臂保留独立路径 |
 | **B1 · 离线工具与评估底座** | ✅ **已验收（0 返工，`e4802f9`）** | 外置兵力估值旁表（不改 `Unit` 模型）、权威校验移动/攻防候选、薄版 v13 评分 $V(s)$ 与独立探针 `python -m arena.brain.probe` | **0 付费 API**；355/355 单测、48/48 回放不变；移动 23/23 & 攻击 7/7 合法、7/7 有解覆盖、全分母偏移均值 0.014″；10/10 缓存负例；33 模热评 P95 0.340 ms（105/153 模单列诊断） |
 | **B2a · 38 窗纯引擎基线** | ✅ **已验收（0 返工，`d24d5d5`）** | 插件式 `pure-search` 选手 + 全 38 选手窗确定性基线、2 裁判窗阻断、多模实盘采样与三图 6 局配对 | **0 付费 API**；367/367 单测、48/48 回放不变；6/6 五轮零非法/兜底/崩溃，4W-2L (+5.33 VP vs `script`) |
-| **B2b · 有界束搜索** | 🚀 **Frozen，开发中** | `search.py` 有界束搜索（深 1–2 / 宽 2–4）、冲锋双分支、交替近战 Minimax、统一 `SearchBudget` 透传、Phase 4 8 残局 | **0 付费 API**；Phase 4 原版 8 残局 ≥ 7/8；v13 三图 6 局对 `script` 零非法/兜底/崩溃 + 对 B2a 同种子消融 |
-| **B3a / B3b · L2 协同与 API 适配** | 📋 已对齐分层，待 B2 后授权 | **B3a**：离线 Mock 验意图 Schema/过期/错误/最坏情况硬预算；**B3b**：获准后小额实测 Flash 文本 → Thinking+JSON → Flash PNG | B3b 需单独付费授权；验证跨单位协同、时延、合法率与真实计费 |
+| **B2b · 有界束搜索** | ✅ **已验收（0 返工，`5a23d56`）** | `search.py` 有界束搜索（深 1–2 / 宽 3）、冲锋双分支、交替近战 3-ply Minimax、统一 `SearchBudget` 透传、Phase 4 8 残局 | **0 付费 API**；377/377 单测、48/48 回放不变；**Phase 4 8 残局 8/8 满分**；12/12 局零非法/兜底/崩溃（对 `script` 5W-1L +20.50 VP） |
+| **B3a / B3b · L2 协同与 API 适配** | 🚀 **B3a Frozen 开发中**；B3b 已获用户付费实测授权 | **B3a**：离线 Mock 验意图 Schema/过期/错误/最坏情况硬预算；**B3b**：真实 DeepSeek Flash 文本 → Thinking+JSON → Flash PNG 阶梯实测与配对摸底 | B3a 0 外部请求全覆盖；B3b 完整记录真实/未确认费用、时延、合法率与跨单位协同证据 |
 | **B4 · L1 战略规划与 Monitor** | 📋 草案已对齐，待 B3 后授权 | 优先权双回合推演、五轮战略计划、触发式重规划、版本化记忆与冷却、分层预算与耗时门禁 | 同种子对 B2/B3 消融；每方/整场峰时成本硬封顶；公开中文解说合规 |
 | **B5 · 48 题残局、联赛与受控复盘** | 📋 草案已对齐，待 B4 后授权 | 冻结训练/盲测集与 48 题残局库、互换阵营/先后手正式联赛（带置信区间）、离线复盘产物审核入库 | 48 题盲测 ≥ 90%；消融证明各层正向贡献 |
 
@@ -106,6 +106,6 @@ flowchart LR
 
 ## 4. 决策状态清单
 
-1. **BrainAgent B1 / B2a（✅ 已验收结项）**：B1（`e4802f9`）与 B2a（`d24d5d5`）均 0 返工通过 PM 独立验收；当前正推进 **B2b → B3a**（全离线 0 付费 API），**B3b 付费实测**将在 B3a 验收后呈报具体美元限额待用户拍板。
+1. **BrainAgent B1 / B2a / B2b（✅ 已验收结项）**：B1（`e4802f9`）、B2a（`d24d5d5`）、B2b（`5a23d56`）均 0 返工通过 PM 独立验收；当前推进 **B3a（离线契约与硬预算，0 API）**，验收后立即执行用户已授权的 **B3b（真实 DeepSeek Flash 实测，实测预算无上限，全量记账）**。
 2. **下一步排期（待定 ⏳）**：选择先启动 **BrainAgent B2a（纯引擎 38 窗确定性选手基线，0 付费 API）** 规格细化与冻结，还是先解除 **Phase 6A-1a** 暂停并开工。
 3. **TTS 表现线重启时机（继续暂缓 ⏸️）**：已确认 B4 前继续暂缓，待 Phase 6A-1 / BrainAgent 后续里程碑完成后统一开启表现专项。
