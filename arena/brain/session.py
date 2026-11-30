@@ -1,9 +1,9 @@
 """Local, replay-backed v13 sessions. Only this module owns the durable dice stream."""
 import argparse
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import fcntl
 from hashlib import sha256
 from io import StringIO
@@ -13,6 +13,7 @@ from pathlib import Path
 from random import Random
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import monotonic
+from types import MappingProxyType
 from uuid import uuid4
 
 from pydantic import TypeAdapter
@@ -25,7 +26,7 @@ from ..engine import Engine
 from ..geometry import validate_setup
 from ..judge import compile_exports
 from ..live import Action, Decision, ScriptPlayer, choose_actions
-from ..model import AbilityPack, BattlepackConfig, BattleState, Command, ResolveMagicJudge, ResolveRuling
+from ..model import AbilityPack, BattlepackConfig, BattleState, Command, ResolveMagicJudge, ResolveRuling, Side
 from ..obscuring import obscured
 from ..attack_v8 import guarded
 from ..render import render_png
@@ -33,6 +34,7 @@ from ..replay import MatchplayBattleHeader, append_record, restore
 from ..search_budget import SearchBudget, SearchExhausted, current_budget
 from .compiler import REFEREE_WINDOWS, checked_trial, route_window
 from .player import BrainPlayer
+from .tools import TACTICAL_TOOLS, referenced_proposals
 
 JOURNAL = "replay.jsonl"
 METADATA = "session.json"
@@ -206,6 +208,8 @@ class SessionSnapshot:
     session_id: str
     state: BattleState
     decision: Decision
+    proposals: Mapping[str, Command] = field(default_factory=lambda: MappingProxyType({}))
+    roster_bytes: Mapping[Side, bytes] = field(default_factory=lambda: MappingProxyType({}))
 
     def trial_engine(self):
         return Engine(self.state, Random(0), lambda _: None)
@@ -310,6 +314,18 @@ def read_snapshot(root: Path) -> SessionSnapshot:
     """Load the current immutable scope without advancing or repairing it."""
     with session_lock(root):
         return _load(root).snapshot()
+
+
+def read_tool_snapshot(root: Path, *, proposal_ids=(), include_rosters=False) -> SessionSnapshot:
+    """Read bound evidence and its decision from a single locked replay prefix."""
+    with session_lock(root):
+        session = _load(root)
+        snapshot = session.snapshot()
+        cache = _bound_cache(session) if proposal_ids else None
+        proposals = {key: _proposal(cache, key) for key in proposal_ids}
+        rosters = {side: (root / name).read_bytes() for side, name in ROSTERS.items()} if include_rosters else {}
+        return SessionSnapshot(snapshot.session_id, snapshot.state, snapshot.decision,
+                               MappingProxyType(proposals), MappingProxyType(rosters))
 
 
 def _snapshot_scope(snapshot):
@@ -630,6 +646,7 @@ class ToolResult:
     """Trusted tool adapters project public fields and optionally offer verified commands."""
     public: dict
     proposals: tuple[Command, ...] = ()
+    proposal_slots: tuple[dict, ...] = ()
 
 
 def _window_info(snapshot, arguments):
@@ -639,7 +656,7 @@ def _window_info(snapshot, arguments):
                        "movable_units": snapshot.decision.movable})
 
 
-TOOLS: dict[str, Callable[[SessionSnapshot, dict], ToolResult]] = {"window_info": _window_info}
+TOOLS: dict[str, Callable[[SessionSnapshot, dict], ToolResult]] = {"window_info": _window_info, **TACTICAL_TOOLS}
 
 
 def tool(args):
@@ -654,9 +671,14 @@ def tool(args):
         _json(arguments)
     except (TypeError, ValueError):
         raise SessionError("invalid_tool_arguments") from None
-    snapshot = read_snapshot(args.dir)
+    snapshot = read_tool_snapshot(args.dir, proposal_ids=referenced_proposals(args.tool_name, arguments),
+                                  include_rosters=args.tool_name == "intel_brief")
     result = handler(snapshot, arguments)
+    if result.proposal_slots and len(result.proposal_slots) != len(result.proposals):
+        raise SessionError("invalid_tool_result")
     proposal_ids = save_proposals(args.dir, snapshot, result.proposals) if result.proposals else ()
+    for slot, key in zip(result.proposal_slots, proposal_ids):
+        slot["proposal_id"] = key
     return {"status": "ok", "window_id": snapshot.state.window_id, "state_version": snapshot.state.version,
             "result": result.public, "proposal_ids": proposal_ids}
 
