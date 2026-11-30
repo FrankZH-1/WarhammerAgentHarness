@@ -1,9 +1,9 @@
 # 战锤推演智能体（BrainAgent）PRD 与详细技术设计书
 
-- **文档状态**：草案 v1.0（待评审）
-- **适用代码基线**：`tabletop-arena`（支持 AoS4 规则修订版 `v8`–`v13`）
-- **新增模块命名空间**：`arena/brain/`（CLI 选手标识 `--red brain` / `--blue brain`）
-- **默认模型选型**：`deepseek-flash`（即 `DeepSeek-V4.1-Flash-1017`，按层动态开关 `thinking`），支持配置切换 `deepseek-v4-pro`
+- **文档状态**：v1.2 — **Phase B1 `Frozen（已对齐可开工，已获用户授权）`**；Phase B2–B5 架构草案对齐中（已吸收代码端技术评估 [brain-agent-eval.md](../handoffs/brain-agent-eval.md)）
+- **适用代码基线**：`tabletop-arena` `v13`（Git 根提交 `85caef7` 起；支持 AoS4 规则修订版 `v8`–`v13`，离线 B1 首验锚定 `v13`，详见 [当前工程基线](../00-project-status.md)）
+- **新增模块命名空间**：`arena/brain/`（B2a 起接入 CLI 选手标识 `--red brain` / `--blue brain`；B1 保持纯离线底座）
+- **默认模型选型**：`deepseek-flash`（服务模型 `DeepSeek-V4.1-Flash-1017`，按层动态开关 `thinking`，支持图像），L1 可选配置切换 `deepseek-v4-pro`（纯文本，不支持图像）
 
 ---
 
@@ -11,75 +11,80 @@
 
 ## 模块交接
 
-- **目标与本轮范围。** BrainAgent 是选手策略线。本轮限 PRD 评审、依赖核对和验收拆分。B1 草案集中在赛前知识、几何候选和局面评分，B2 的纯搜索五轮验收以及 B3–B5 的模型、策略和联赛属于后续里程碑。
-- **已定边界。** 项目目前优先维护规则中间层。AI 走同一套引擎命令与规则校验，Python 推演可以脱离 TTS，TTS 表现层专项保持暂停。付费 DeepSeek 需单独授权。Phase 4 的试验额度仅覆盖当时试验。参见[项目手册](specs/engineering_playbook.md#working-rules)与 [ToolAgent 验收基线](阶段性开发指导.md#toolagent-baseline)。
-- **依赖和开工状态。** Phase 6A-1 是目录与回放主线，BrainAgent 不在其交付门禁中。现有 v13 工件可供 B1 离线评审。若要使用 v14 目录或拓展决策窗，须等相应接口交接后另行验收。是否以 v13 起步、与 Phase 6 并行还是顺序实施，由用户决定。**B1 尚未获准开工。**
-- **验收状态。** 正文的模型、走位偏移、耗时、胜率、成本和 TTS 指标是草案提议。进入 B1 前先确认测试输入、候选合法性检查及 P95 计法。API 峰时上限和 TTS 环回的验收阶段另定，现阶段没有 BrainAgent 工程结果。
-- **接手第一步。** 对照[第 7 节](#brainagent-milestones)、[第 9 节](#brainagent-decisions)和 [Phase 4 实测及遗留项](../output/phase4/summary.json)，提交一页离线 B1 范围与验收建议。先让代码 Agent 核对单位点数来源、候选／窗口 API 和预测覆盖，避免直接把草案中的输入假设转成改动。
+- **目标与本轮范围。** BrainAgent 是选手策略线。本轮完成 PRD v1.1 与代码端评估报告的契约对齐，并准备 Phase B1 离线冻结开工单。B1 严格限定为赛前外置估值旁表、几何/攻防候选采样、薄版 v13 局面评分与离线探针报告；B2 的纯引擎选手接入与有界束搜索（B2a/B2b），以及 B3–B5 的 LLM 协同、战略层与联赛属于后续切片。
+- **已定边界。** 项目当前优先维护规则中间层。BrainAgent 正式动作沿用同一权威规则引擎、校验与事件链，严禁修改核心裁决语义或偷看随机流；Python 推演脱离 TTS 运行，TTS 表现层专项保持暂停；付费 DeepSeek 调用实行逐片单独授权（当前保持 **0 次付费调用**）。参见 [全局路线图](../roadmap.md)、[工程手册](engineering_playbook.md#working-rules) 与 [ToolAgent 历史基线](../history/阶段性开发指导.md#toolagent-baseline)。
+- **依赖和开工状态。** Phase 6A-1a 是 `v14` 目录与回放主线，BrainAgent 不在其交付门禁中。由于 B1 采用**外置兵力估值旁表**（不改动 `Unit` 模型与回放头），B1 在技术上脱离 6A-1a 直接基于现有 `v13` 工件离线推进；待 6A-1a 交付 `v14` 目录快照与移动菜单优化接口后，再于后续阶段按需对接。**用户已于 2026-11-30 拍板 §9 D1–D6，Phase B1 现已标记为 `Frozen（已对齐可开工）` 并正式授权进入开发；B2–B5 仍须逐片单独授权。**
+- **验收状态。** 代码端已于 2026-11-30 出具 [技术评估报告](../handoffs/brain-agent-eval.md)，完成本机 M1 真实性能探针、v13 哈希兼容性探针、38+2 决策窗口全量核对与 DeepSeek V4.1 官方 API 协议核查。所有工程修正与用户拍板结论已锁定至本 v1.2 文档及 [§7.1 Phase B1 冻结开工单](#b1-freeze-order)。
 
-### 待核实的工程口径
+### 代码端核实结果与本版吸收摘要
 
-| 草案出处 | 接手时需核对 |
-| --- | --- |
-| §1 与 §2 的 ToolAgent 交互和指标 | 历史镜像、8 道残局和 v13 当前菜单分别取证。`8/8` 来自残局，最终补丁同版本付费镜像仍待验收。用代码 Agent 回执核对窗口和动作支持，避免把“以 v8 机制起步”当成当前覆盖结论。 |
-| §5 的 API 参数和预算预留 | 模型能力、价格和可用参数须在获准联调时核实。按历史均值预留的提案是否能防止最坏情况下超出硬预算，待工程验证。 |
-| §6 与 Phase 6 的 v14 契约 | 旧回放格式继续读取。v14 是否纳入 BrainAgent 首验、训练或对局矩阵仍待决定。 |
-| §7 B1 点数补丁、B4 TTS 环回 | B1 是否需要新增单位点数入口由代码 Agent 核实并提交方案。B4 的环回要求与既有表现层暂停分开，由用户决定验收安排。 |
+| 核查项 | 代码端实证结论（见 [brain-agent-eval.md](../handoffs/brain-agent-eval.md)） | v1.1 修订动作 |
+| --- | --- | --- |
+| **单位点数补丁与 v13 哈希** | 内存探针证实：给 `Unit` 增加 `points=None` 会使官方 v13 金样本 `config_sha256` 前缀从 `21bcd6fc03e7` 变为 `66cec19594cc`，破坏回放头校验。 | **废止**修改 `Unit` 模型方案；改为每场**外置兵力估值旁表**，绑定 `(rules_revision, source_digest, unit_id)` 并带核价来源。 |
+| **决策窗口全量核对** | 正式五轮 v8–v13 实见 **38 个选手窗 + 2 个裁判窗**（`magic_judge` / `ruling`）；`end_turn_opponent` 复用 `end_turn` 由 `Decision.side` 区分；v1.0 草案漏了 6 个 v13 窗。 | 更新 §4.2 为完整的 **38+2 路由矩阵**，路由键升级为 `(rules_revision, decision_kind, action_types, decision.side)`。 |
+| **性能、拷贝与预算边界** | M1 实测：`model_copy` 仅 `0.0017 ms`、稀疏换 Unit `0.005 ms`、深拷贝 `1.5–6.5 ms`；单次移动预览 `5–23 ms`；**完整移动菜单** 33 模已达 `379 ms`，105–153 模达 `8.0–8.6 s`。 | 严禁搜索中深拷贝；B2b 首版收窄为深 1–2 / 束宽 2–4；`350 ms` 预算明确**不含完整菜单构造**；33 模与 105/153 模性能口径分档。 |
+| **DeepSeek 思考模式与硬预算** | `deepseek-v4-pro` **不支持图像**；思考模式忽略 `temperature` 等参数；`reasoning_tokens` 已计入 `completion_tokens` 不可重复算；`2×历史均值` 预留可能穿透硬预算。 | 修正 §5.1 模型能力与参数表；**硬预算保留最坏情况预授权**，`2×均值` 仅作软预测；拆分每方、整场、联赛三级美元口径。 |
+| **ToolAgent 基线与统计严谨度** | Phase 4 `8/8` 来自残局；镜像跑在终补丁前中间版（v8）；尚无 v12/v13 付费实战基线；6/12 局样本不足以当最终胜率定论。 | 修正 §1.2、§2.2 历史数据出处；将 B2/B3 拆分为离线子片与实测子片，6/12 局定位为摸底/趋势验证，正式胜率留 B5 联赛。 |
+
+---
 
 ## 1. 背景与问题定义
 
 ### 1.1 现状评估
-项目目前已具备完整的规则与物理底座（[model.py](../arena/model.py)、[engine.py](../arena/engine.py)、[formation_solver.py](../arena/formation_solver.py)、[attack_math.py](../arena/attack_math.py)、TTS 协议 2 增量回放），并实现了两代 AI 选手：
-1. **一代 `ai`（[agent.py](../arena/agent.py)）**：从预设编号动作中单轮盲选。
-2. **二代 `tool-ai`（[tool_agent.py](../arena/tool_agent.py)）**：每窗口至多 3 轮只读评估工具调用 + 140 字 `turn_plan` 跨窗口备忘。
+项目目前已具备完整的规则与物理底座（[model.py](../../arena/model.py)、[engine.py](../../arena/engine.py)、[formation_solver.py](../../arena/formation_solver.py)、[attack_math.py](../../arena/attack_math.py)、TTS 协议 2 增量回放），并实现了两代 AI 选手：
+1. **一代 `ai`（[agent.py](../../arena/agent.py)）**：从预设编号动作中单轮盲选。
+2. **二代 `tool-ai`（[tool_agent.py](../../arena/tool_agent.py)）**：每窗口至多 3 轮只读评估工具调用 + 140 字 `turn_plan` 跨窗口备忘；菜单已可提交常规动作及部分较新命令，但工具层仅提供有限视野、菜单枚举与概率查询。
 
-### 1.2 核心痛点（基于 Phase 4 实测数据）
-从 [mirror-summary.json](../output/phase4/mirror-summary.json) 与代码审计可见四大瓶颈：
+### 1.2 核心痛点（基于 Phase 4 实测与代码核查）
+结合 [Phase 4 汇总](../../output/phase4/summary.json)、[镜像统计](../../output/phase4/mirror-summary.json)（注：Phase 4 镜像跑在 v8 终补丁前中间版，尚无 v12/v13 付费镜像基线）与源码审计，存在四大瓶颈：
 1. **用 LLM 做连续几何盲猜**：`validate_and_repair_move` 要求模型先凭 PNG 像素猜英寸坐标再校验，导致提案平均修复偏移高达 **7.45″**（最大 **17.68″**），大量工具轮次耗费在“猜合法落点”而非“比战术优劣”。
-2. **扁平逐窗口短视**：五轮比赛约 80–130 个决策窗口各自独立请求，仅靠 140 字文本传递意图，缺乏跨单位协同（如先法术减甲再集火、屏护线掩护远程、近战交替激活卡位）与五轮 VP 节奏规划。
-3. **推理能力被锁死**：[tool_agent.py](../arena/tool_agent.py) 硬编码 `thinking: {"type": "disabled"}` 与 `max_tokens: 400`，在优先权双回合抉择、全局兵力分配等高维节点无法发挥 V4.1 Flash 的推理能力。
-4. **规则演进断代**：`tool-ai` 停留在 `v8` 交互假设，尚未原生利用 `v9` 分火/反冲锋/掩护射击、`v10` 赛季战术卡三阶推进、`v11` 战卷传送/祈祷、`v12–v13` 派系地形（Gnawhole 穿洞/替补）与暴击专精选择。
+2. **扁平逐窗口短视**：五轮比赛约 80–130 个决策窗口各自独立请求，仅靠 140 字文本传递意图，缺乏跨单位协同（先削弱再集火、屏护线掩护远程、近战交替激活卡位）与五轮 VP 节奏规划。
+3. **推理能力被锁死**：[tool_agent.py](../../arena/tool_agent.py) 硬编码 `thinking: {"type": "disabled"}` 与 `max_tokens: 400`，在优先权双回合抉择、全局兵力分配等高维节点无法发挥 V4.1 Flash 的推理能力。
+4. **高阶规则策略覆盖不足**：`tool-ai` 虽能经菜单经过部分新窗，但缺乏对 `v9` 分火/反冲锋/掩护射击、`v10/v13` 赛季战术卡三阶推进与 Aqshy Twist/Place of Power/Rage 减伤、`v11` 战卷传送/祈祷、`v12–v13` 派系地形（Gnawhole 穿洞/替补）与锁骰后暴击/分火组合的原生战略建模。
 
 ---
 
 ## 2. 产品目标与北极星指标
 
 ### 2.1 产品愿景
-打造一个**既能打出高水平桌面博弈细节（卡距、屏护、集火、CP 精算、双回合节奏），又能输出地道战锤中文解说与可视化战术意图**的分层智能体 `BrainAgent`，同时保持单局延迟与 API 成本可控。
+打造一个**既能打出高水平桌面博弈细节（卡距、屏护、集火、CP 精算、双回合节奏），又能输出地道战锤中文解说与可审计战术轨迹**的分层智能体 `BrainAgent`，同时保持单局延迟与 API 成本可控、零破坏既有规则与回放基线。
 
-### 2.2 量化成功指标（Success Metrics）
+### 2.2 量化成功指标（Success Metrics，草案目标，按阶段逐片冻结）
 
-| 指标维度 | 现有 `tool-ai` 基线 | `BrainAgent` 目标值（v1.0） | 测量方式 |
+> [!NOTE]
+> **对照基线口径**：Phase 4 的 `8/8` 为 8 道 v8 残局得分，镜像耗时与费用为 v8 终补丁前中间版读数，不可直接等同于当前 v13 表现。B3/B4/B5 正式对比时须固定规则版本、起始状态、军表/能力包摘要、双方代码版本与随机种子，同场配对测量。
+
+| 指标维度 | 历史参考（Phase 4 v8） | `BrainAgent` 终态目标（v1.0） | 测量与审计口径 |
 | --- | --- | --- | --- |
-| **对抗胜率（vs `tool-ai`）** | 50%（镜像基准） | **≥ 70%**（双向镜像 ≥ 20 局） | v10/v13 三张赛季地图先后手交叉对局 |
-| **场均净胜 VP** | -0.5 ~ +0.5 VP | **≥ +8.0 VP**（赛季局满分节奏） | `metrics.json` 终局主分 + 战术卡分差 |
-| **战术残局题库得分** | 8/8（基础题） | **≥ 90%**（扩充至 48 道进阶残局） | 含屏护、分火、反冲锋、卡 3″ 圈、双回合题 |
-| **走位几何精准度** | 平均修复偏移 7.45″ | **平均修复偏移 ≤ 0.5″**（候选原生合法） | 引擎提交落点与意图采样点偏差 |
-| **动作合法提交率** | 98.9%（含 1 次 fallback） | **100% 合法，0 fallback** | 50 局压力回归 |
-| **单局端到端耗时** | ~173 秒 / 五轮 | **≤ 120 秒 / 五轮**（P95 窗口 ≤ 4.0s） | 多数窗口走本地毫秒级搜索，仅阶段首调 LLM |
-| **单局 API 成本（峰时）** | ~$0.060 / 方 | **≤ $0.080 / 方**（谷时 ≤ $0.040） | `ApiBudget` 账本统计（含思考 token） |
-| **观战可解释性** | 单句随机解说 | **100% 关键动作带意图解说 + TTS 字幕兼容** | [i18n.py](../arena/i18n.py) 术语校验与 TTS 环回 |
+| **对抗胜率（vs `tool-ai`）** | 同版 v13 基线待建 | **≥ 70%**（B5 正式双向配对联赛） | 预设互换阵营/先后手配对、平局口径与置信区间（B3 6 局仅摸底、B4 12 局仅验趋势） |
+| **场均净胜 VP** | 同版 v13 基线待建 | **≥ +8.0 VP**（赛季局配对均值） | `metrics.json` 终局主分 + 战术卡分差 |
+| **战术残局题库得分** | 8/8（原版 8 道残局） | 原版 8 题离线 **≥ 7/8**（B2）；48 道盲测 **≥ 90%**（B5） | 训练集调参、盲测集冻结隔离，分维度报雷达分 |
+| **走位几何精准度** | 平均修复偏移 7.45″ | **候选 100% 引擎合法，可审计修复偏移均值 ≤ 0.5″** | 单独报告原生合法、修复合法、无解与超时，严禁丢弃失败例缩小分母；固定有解例覆盖率 100% |
+| **动作合法提交率** | 98.9%（含 1 次 fallback） | **100% 合法提交，0 崩溃 / 0 非法提交** | 拆分记录正常保守动作、预算截断、无合法建议与兜底频次 |
+| **单局端到端耗时** | ~173s / 五轮（v8 33 模） | **分场景分项计量**：33 模 `V(s)` 热路径 P95 **< 3 ms**（B1）；搜索预算 **350 ms/窗**（不含完整菜单）；五轮端到端 ≤ 120s（B4 目标，分项报菜单/搜索/LLM） | 大桌（105/153 模）与 33 模分档报告；含菜单硬限时须依赖 Phase 6A-1a 或独立有界菜单接口 |
+| **API 成本硬封顶（峰时）** | ~$0.060/方（旧均值） | **分级硬封顶**（按最坏情况预授权）：每方上限、整场上限、联赛总额上限在 B3b/B4 授权前逐项冻结（参考目标每方实际均值 ≤ $0.08–$0.10，谷时减半） | `ApiBudget` 双账本独立输出已结真实费用与超时未确认保留额 |
+| **观战可解释性** | 单句随机解说 | **100% 关键动作带结构化轨迹与中文解说** | [i18n.py](../../arena/i18n.py) 术语校验 + `brain_trace.jsonl`；TTS 环回与实机排期随主线 C 决策 |
 
 ### 2.3 非目标（Non-Goals，v1.0 不做）
-- **不修改核心规则裁决引擎**：不改动 `engine.py`、`battle.py` 的合法性判定逻辑，绝不绕过规则作弊或偷看随机数种子 `Random(seed)`。
-- **不做深度强化学习训练（RL / 神经网络权重训练）**：v1.0 采用“解析概率引擎 + 启发式价值函数 + 分层 LLM 推理 + 跨局经验文本/参数调优”，不引入 PyTorch GPU 训练依赖。
-- **不做赛前自由构筑（List Building）**：输入仍为既定军表 JSON 与赛季卡组（但支持赛前选战术卡与自动生成部署方案）。
+- **不修改核心规则裁决引擎**：不改动 `engine.py`、`battle.py`、`replay.py` 的合法性判定与历史回放契约，绝不绕过规则作弊或偷看主对局随机数流。
+- **不做深度强化学习训练（RL / 神经网络权重训练）**：v1.0 采用“解析概率引擎 + 启发式价值函数 + 有界搜索 + 分层 LLM 推理 + 受控经验库”，不引入 GPU/PyTorch 训练依赖。
+- **不做赛前自由构筑（List Building）**：输入为既定军表 JSON 与赛季卡组（支持赛前选战术卡与后续自动部署扩展）。
+- **B1 阶段不做正式选手接线、付费 LLM 调用、TTS 改动与核心模型字段修改**。
 
 ---
 
 ## 3. 用户场景与交互体验
 
-1. **CLI 自动化对局与基准评测**
+1. **B1 离线探针与基准诊断**（纯本地、0 API）：针对冻结的 v13 快照与军表夹具运行估值旁表、候选采样与评分探针，输出可审计的合法率、覆盖率、偏差、预测误差与冷/热 P95 报告。
+2. **CLI 自动化对局与基准评测**（B2a 起可用 `pure-search`，B3/B4 起开放 LLM 模式）：
    ```bash
-   .venv/bin/python -m arena match --rules 13 --battleplan-id diagonal-breakthrough \
+   .venv/bin/python -m arena match --rules 13 --battlepack aqshy-2026-27 --battleplan-id into_the_fire \
      --red brain --blue tool-ai --thinking auto --brain-profile competitive \
      --red-roster arena/fixtures/new_recruit/stormcast-380.json \
      --blue-roster arena/fixtures/new_recruit/skaven-380.json
    ```
-2. **TTS 真人挑战高智商 AI（带解说与嘲讽）**
-   真人通过 TTS 面板操作，`BrainAgent` 在进入新大回合或阶段时通过 `Presenter.notice()` 播报简短战略思考状态（如 `蓝方 [Brain] 正在推演第 2 轮双回合收益...`），落子时输出贴合当前战略意图的官方中文解说。
-3. **赛后复盘与决策透视**
-   除标准 `replay.jsonl` 外，输出 `brain_trace.jsonl`，完整记录每轮 `GamePlan`、每阶段 `PhasePlan`、每个窗口 Top-3 候选的 `V(s)` 分项得分与重规划原因，便于开发者调试“AI 为什么这么走”。
+3. **赛后复盘与决策透视**：除标准 `replay.jsonl` 外，输出 `brain_trace.jsonl`，记录每轮 `GamePlan`、每阶段 `PhasePlan`、候选 `V(s)` 分项账单、预算退化原因与重规划触发器（仅保存用量、最终简短解释、结构化决定与错误原因，严禁泄露或篡改权威日志）。
+4. **TTS 观战与人机对战**（待主线 C TTS 表现专项恢复授权后联调）：在进入新大回合/阶段时通过 `Presenter.notice()` 播报简短战略状态，落子时输出官方中文术语解说。
 
 ---
 
@@ -89,47 +94,47 @@
 
 ```mermaid
 flowchart TD
-    subgraph PreMatch["L0 赛前知识层 knowledge.py (纯 Python, <100ms)"]
-        M1["单位点数与内在价值表"]
-        M2["全军对位期望伤害矩阵"]
+    subgraph PreMatch["L0 赛前知识层 knowledge.py (纯 Python, 离线旁表)"]
+        M1["外置兵力估值旁表 (不改 Unit 模型)"]
+        M2["静态武器/对位档案缓存"]
         M3["单位战术角色分类器"]
-        M4["静态地图拓扑: 掩体/隘口/目标圈"]
+        M4["静态地图拓扑: 目标圈/掩体/绕障提示"]
     end
 
-    subgraph L1["L1 战略指挥官 strategist.py (V4.1 Flash 开启 Thinking)"]
+    subgraph L1["L1 战略指挥官 strategist.py (Flash Thinking / 可选 Pro 纯文本)"]
         G1["五轮 VP 路径与战术卡排期"]
         G2["目标点兵力配属与阵型基调"]
-        G3["双回合抢先手阈值与 CP 配额"]
+        G3["ChoosePriority 双回合抉择与 CP 配额"]
     end
 
-    subgraph L2["L2 阶段作战参谋 operational.py (V4.1 Flash 轻量推理)"]
+    subgraph L2["L2 阶段作战参谋 operational.py (Flash 按阶段开关 Thinking)"]
         P1["本阶段单位激活顺序"]
         P2["火力与法术分配矩阵"]
         P3["逐单位结构化战术意图 UnitIntent"]
     end
 
-    subgraph L3["L3 战术执行与搜索器 compiler + candidates + search (默认零 LLM)"]
-        C1["几何候选采样器 candidates.py"]
-        C2["意图编译器 compiler.py"]
+    subgraph L3["L3 战术执行与有界搜索 compiler + candidates + search (默认零 LLM)"]
+        C1["几何与攻防候选采样器 candidates.py"]
+        C2["意图编译器与 38 窗路由 compiler.py"]
         C3["局面价值函数 evaluator.py V(s)"]
-        C4["阶段级期望束搜索 search.py"]
-        C5["微差裁决器 tiebreaker (可选 Flash)"]
+        C4["有界期望束搜索 search.py (受 SearchBudget 保护)"]
+        C5["微差裁决器 tiebreaker (B3/B4 可选 Flash)"]
         C1 --> C2 --> C3 --> C4 --> C5
     end
 
     subgraph Loop["监控与记忆闭环"]
-        MON["Plan Monitor monitor.py"]
-        MEM["战局记忆与对手画像 memory.py"]
-        PLAY["跨局经验库 playbooks.json"]
+        MON["Plan Monitor monitor.py (含触发冷却)"]
+        MEM["版本化战局记忆与对手画像 memory.py"]
+        PLAY["审核制跨局经验库 playbooks.json"]
     end
 
-    ENG["现有规则引擎 live.Decision / Engine"]
+    ENG["现有权威规则引擎 live.Decision / Engine"]
 
     PreMatch --> L1
     PLAY --> L1
     L1 --> L2
     L2 --> L3
-    C5 -->|"Proposal(Command, 中文解说)"| ENG
+    C5 -->|"合法 Command + 中文解说"| ENG
     ENG -->|"Commit Events / BattleState"| MON
     ENG --> MEM
     MON -->|"战略级偏离"| L1
@@ -140,45 +145,54 @@ flowchart TD
 
 ---
 
-### 4.2 全量决策窗口路由矩阵（对齐 `BattleState.decision_kind`）
+### 4.2 全量决策窗口路由矩阵（对齐 `v8–v13` 实际 **38 选手窗 + 2 裁判窗**）
 
-基于 [model.py](../arena/model.py) 中全部 `decision_kind` 分支，明确每一类窗口在 `BrainAgent` 中的处理层级，做到**零遗漏、不滥调 LLM**：
+基于代码端对 [model.py](../../arena/model.py)、[battle.py](../../arena/battle.py)、[live.py](../../arena/live.py) 与 48 份回放的全量核对，正式五轮流程包含 **38 个可提交选手窗口 + 2 个裁判专用窗口**（短局旧 `attack`、Phase 类型 `start_turn` 与终局 `complete` 不计入选手覆盖目标）。
 
-| 窗口类别 | `decision_kind` 具体枚举 | 处理方式 | 是否调 LLM | 核心算法 |
-| --- | --- | --- | --- | --- |
-| **优先权与双回合** | `priority` | L1 战略评估 + 两分支两步推演 | **是（L1 Thinking）** | 对比“我先手压制” vs “让先手防对手下轮双回合 + 拿劣势方加成”的 $\Delta V(s)$ |
-| **轮首能力/摆洞** | `start_of_round` | L3 几何评分采样 | 否 | 对 Gnawhole 候选坐标计算与敌距离、友军穿洞覆盖度与目标圈切线价值 |
-| **本方主阶段窗口** | `hero`, `move`, `shooting`, `charge`, `combat`, `end_turn` | 阶段首调 L2 生成 `PhasePlan`；窗口内 L3 束搜索执行 | **仅阶段首次调 L2** | 按 `PhasePlan.activation_order` 依次把 `UnitIntent` 编译为动作并搜索最优解 |
-| **对手回合反应窗** | `hero_opponent`, `move_opponent`, `shooting_opponent`, `charge_opponent`, `combat_opponent`, `end_turn_opponent` | L3 反制价值精算（Redeploy / Covering Fire / Counter-charge / 法术干预） | 仅分差 < $\epsilon$ 时 | 计算 `ΔV(s) - cp_shadow_price * cp_cost`，低于 CP 保留门槛直接关闭窗口 |
-| **空间落位子窗口** | `run_place`, `retreat_place`, `redeploy_place`, `charge_place`, `pile_in`, `power_through_place`, `magic_relocate` | L3 几何候选采样 + `V(s)` 排序 | 否 | 围绕当前 `UnitIntent` 采样 8–16 个合法位姿，评估控点、接触敌模数、反击暴露 |
-| **近战前能力与选目标** | `combat_abilities`, `fight_target` | L3 交替近战博弈树（2–4 ply） | 否 | Minimax 搜索双方先攻/普攻/后攻交替激活序列，优先砍尚未激活的高威胁敌军 |
-| **攻防指令反应** | `reaction` | L3 解析概率净收益判断 | 否 | 调用 `attack_math` 算 All-out Attack / Defence 的期望减员差与目标存活率跃迁 |
-| **伤亡与伤害池分配** | `allocate_damage`, `select_damage_pool` | L3 贪心保值求解器 | 否 | 永远先保勇士/旗手/乐手/特殊武器，并在拔模时优先维持目标圈 OC 与连贯性 |
-| **骰后微决策** | `charge_reroll`, `rally_spend`, `magic_counter`, `magic_discard`, `magic_chant`, `magic_backlash`, `score` | L3 期望最大化公式 | 否 | 精确计算重掷后成功率增量、集结复活 vs 回血的期望价值、目标分配最大化 VP |
+> [!IMPORTANT]
+> **复合路由键铁律**：严禁仅凭 `decision_kind` 字符串路由！路由器必须按 **`(rules_revision, decision_kind, available_action_types, decision.side)`** 四元组分派；且 B2 起必须显式区分五类处理策略：`forced`（唯一强制动作，零 LLM 直出）、`strategy`（意图+搜索）、`conservative`（预算耗尽/未知新原语受限安全动作）、`referee`（绝不代发）、`unsupported`（明确报告阻塞，不静默重试死循环）。
+
+| 窗口类别 | `decision_kind` 精确枚举（共 38 选手 + 2 裁判） | 处理层级与是否调 LLM | 权威语义约束与实现要点 |
+| --- | --- | --- | --- |
+| **优先权与开局初始化**（1） | `priority` | **仅 `ChoosePriority` 调 L1 Thinking**；其余零 LLM | 实际含三类命令：开局控点/地形分配与 `Initialize`、强制掷优先权、真正 `ChoosePriority`。仅后者做双回合与赛季抢先手推演，例行操作走 `forced`。 |
+| **轮首与回合起点**（3） | `start_of_round`、`start_of_turn`、`place_of_power_choice` | L3 几何/价值评估（零 LLM） | `start_of_round`：v12+ 派系地形轮首布设，按真实菜单顺序、障碍与尺寸（拐点仅作种子）；`start_of_turn`：v13 双方 Place of Power 激活/跳过；`place_of_power_choice`：已选英雄和地形后按真实状态选效果。 |
+| **Aqshy 赛季专属窗**（2） | `aqshy_setup`、`aqshy_twist` | L3 策略评分（零 LLM；`aqshy_twist` 触发目标移除后通知 Monitor） | `aqshy_setup`：按图选开局标记，归属与目标仅取真实请求；`aqshy_twist`：崩塌/地火/coveted pair 按地图动作集处理，动态目标移除同步更新拓扑增量层。 |
+| **本方主阶段窗口**（6） | `hero`、`move`、`shooting`、`charge`、`combat`、`end_turn` | 阶段首可调 L2（B3+）；窗内 L3 执行 | `move` 须区分普通移动、跑/撤声明、预备队与 v12 Tunnels 原子传送（不同校验器）；`shooting` 遇 v13 `BeginAttack` 先选互斥武器组合并锁骰；`charge` 声明不锁目标（目标仅作排序提示）；`combat` 联同先/普/后攻与已激活状态；**`end_turn` 由双方依次复用（按 `Decision.side` 分流）**，覆盖 Power Through / Vermintide / Eruption of Fury / 魔法。 |
+| **v13 锁骰后攻击分配**（1） | `allocate_attacks` | L3 组合优化（零 LLM） | v13 专用：基于现行 `attack_id`、已锁存随机攻击次数、合法 `(model_id, weapon_slot_id)` 槽位与目标集做最优分火与合法暴击分配；**严禁在候选内换武器或重掷**。 |
+| **对手回合反应窗**（5） | `hero_opponent`、`move_opponent`、`shooting_opponent`、`charge_opponent`、`combat_opponent` | L3 边际净收益精算（B3+ 仅微差可调 Tiebreaker） | `hero_opponent`（Rally / Magical Intervention）；`move_opponent`（Redeploy 声明）；`shooting_opponent`（Covering Fire 含 CP、目标、武器组合与暴击，随机攻击可直接在反应流内结算，勿强制假定先走 `BeginAttack`）；`charge_opponent`（Counter-charge）；`combat_opponent`（近战前对手能力，保留动作类型分流，常规交替近战走 `combat`）。 |
+| **空间落位子窗口**（7） | `run_place`、`retreat_place`、`redeploy_place`、`charge_place`、`pile_in`、`power_through_place`、`magic_relocate` | L3 几何候选采样 + `V(s)` 排序（零 LLM） | 均须调用对应权威校验/票据：`run_place`（Move+锁存跑骰）、`retreat_place`（估价撤退伤+v12过境伤+同目标多池）、`redeploy_place`（按反应方票据为反应方评分）、`charge_place`（逐模路线+可见 ½″ 接战+弃冲）、`pile_in`（3″ 路线+触发伤害分开估）、`power_through_place`（专属继续命令，保留接战集与续接，可不移结束）、`magic_relocate`（`warscroll_v11` 验证器，**搜索无解不等于证明无解，菜单可能为空**）。 |
+| **近战前与出刀**（2） | `combat_abilities`、`fight_target` | L3 交替近战搜索（零 LLM） | `combat_abilities` 含双方权限、v12 主动能力与 v13 Emberstone；`fight_target` 为 Pile-in 后选目标/跳过（v13 随机档案可转 `allocate_attacks`），模拟下一行动方以引擎状态为准。 |
+| **攻防反应与伤害结算**（4） | `reaction`、`fight_through_the_pain`、`allocate_damage`、`select_damage_pool` | L3 解析概率 / 续接求解器（零 LLM） | `reaction`：v8 总体、v9+ 按目标防御（分火逐目标预测）；`fight_through_the_pain`：v13 受伤方先结算 Ward 再花 Rage 削未截断伤害后按剩余生命封顶并续接；`allocate_damage`：**不可机械先保特职**，须综合权衡阵位、目标圈 OC、连贯性级联移除与后续合法移动；`select_damage_pool`：v9–v11 按目标键，v12+ 按 `pool_id`、owner 与显式 `continuation`（支持同目标多池）。 |
+| **骰后微决策与计分**（7） | `charge_reroll`、`rally_spend`、`magic_counter`、`magic_discard`、`magic_chant`、`magic_backlash`、`score` | L3 期望公式 / 强制直出（零 LLM） | `charge_reroll`（按实际骰数/落位/反制比较）；`rally_spend`（比较回场与治疗并保连贯/武器/OC）；`magic_counter`（对手视角+共享驱散槽+施法阈值）；`magic_discard`（按索引兼顾反噬）；`magic_chant`（应验/强化/留点权衡）；`magic_backlash`（强制时 `forced` 直出并保留续接）；`score`（主方+对手目标/地形分配，区分开门/赋权/记账）。 |
+| **裁判专用窗（非选手）**（2） | `magic_judge`、`ruling` | **禁止 BrainAgent 代发**（`referee`） | 由 `run_match` 分流给运行时 Judge 或人工裁判（`Engine.submit(referee=True)`）。B1/B2 严格夹具走已审核规则，若意外落入需裁定窗立即报告阻塞。 |
 
 ---
 
 ### 4.3 各模块细化规格
 
-#### 4.3.1 L0 战局知识层（`arena/brain/knowledge.py`）
-在比赛第 0 秒基于初始 `BattleState` 一次性构建不可变 `MatchKnowledge`（耗时 < 80 ms）：
+#### 4.3.1 L0 战局知识层与外置估值旁表（`arena/brain/knowledge.py`）
+在比赛初始化阶段（或离线探针加载快照时）构建不可变 `MatchKnowledge`：
 
-> [!NOTE]
-> **代码现状对齐补丁**：目前 [new_recruit.py](../arena/new_recruit.py) 只把总分写入 `RosterSource.points`，而 `Unit` 模型未保存单队点数。设计上采用**双轨制**：在 `Unit` 增加可选字段 `points: NonNegative | None = None`（由 `new_recruit.py` 导入时填入，旧回放默认为 `None` 完全兼容）；当 `unit.points is None` 时，L0 自动用属性公式合成**等效点数**：
-> `intrinsic_value = max_health * (7 - save) * ward_factor * 2.2 + max_dpr * 6.5 + total_oc * 3.0 + (25 if is_hero or is_wizard else 0)`。
+> [!CAUTION]
+> **严禁修改 `Unit` 模型加 `points` 字段（v13 哈希红线）**：代码端探针已证实给 `Unit` 新增默认 `points=None` 会破坏 v13 官方金样本的 `config_sha256`（`21bcd6fc03e7 → 66cec19594cc`）。B1 严格采用**外置兵力估值旁表（`ValuationTable`）**，持久化单队点数若未来确有需要，交由项目总对话纳入 Phase 6 `v14` 目录与回放契约。
 
-- **全对位矩阵 `MatchupMatrix`**：对每对 `(friendly_unit, enemy_unit)` 预计算满编状态下的远程/近战单轮期望伤害 `E[dmg]`、期望击杀模型数、`PPD`（每百点输出效率）以及反手交换比 `trade_ratio`。
-- **单位战术标签 `TacticalRole`**：自动为双方每个单位打上主副标签：
-  - `HAMMER`（高近战爆发）、`ANVIL`（高血高甲驻点）、`SCREEN`（低点多模屏障，如 20 模氏族鼠）、`SNIPER`（远程高穿甲，如次元抬枪）、`CASTER_SUPPORT`（法师/祈祷/增益英雄）、`SCORER`（高机动夺点/侧翼游走）。
-- **静态地图语义层 `BoardTopology`**：利用 Shapely 预提取：
-  - 每个目标点的争夺圆环多边形（v10 为 40mm 标记外扩 3″，旧版为 `radius`）；
-  - 与目标圈相交的 `cover` / `obscuring` 地形交集区（黄金驻点位）；
-  - 障碍物绕行关键拐点（Visibility Graph 凸顶点），直接供 L3 自动生成绕墙航点 `waypoints`，彻底解决绕墙盲猜问题。
+- **外置估值旁表 `ValuationTable`**：
+  - 绑定键：`(rules_revision, roster_source_digest, unit_id)`，并记录目录修订与核价来源 `PointProvenance = Literal["reviewed_base", "exported", "heuristic_fallback", "unknown"]`。
+  - 数据源优先级：
+    1. 优先读取 `ImportedRoster.point_breakdown["units"]` 按 `side:node_id` 映射到对局单位（如双 380 表实取雷铸 `110 / 90 / 180`、斯卡文 `110 / 150 / 120`）；地形、强化与辅助累进加分另记账项，不混入单队裸价。
+    2. 历史日志缺失原始军表或摘要不匹配时，显式进入 `heuristic_fallback`（按血量、保护、Ward、输出、OC、英雄/法师属性合成等效值）并标明来源，绝不静默伪装成官方点数。
+  - **动态战力值口径**：
+    - 常规单位按**剩余血量、存活武器档案与存活 OC**折算实时战力，区分在场、未入场预备队与失效预备队；
+    - 替换单位通过 `replacement_of` 追溯原谱系，避免将半编替换队重复计为一份完整购买点数；
+    - **零点数实体（显化、免费派系地形）**单列边际战术价值，真实点数为 `0` 时 `PPD`（每百点效率）记为 `None` 或单列，严禁除零。
+- **静态档案与对位基线 `MatchupMatrix`**：预存满编静态武器档案与基准期望输出；动态射程、交战、遮蔽、光环修正与 `target.health` 截断一律在具体状态下调用共享引擎求值（严禁缓存过期静态结果）。
+- **单位战术标签 `TacticalRole`**：自动标注主副角色（`HAMMER` / `ANVIL` / `SCREEN` / `SNIPER` / `CASTER_SUPPORT` / `SCORER`）。
+- **静态板拓扑层 `BoardTopology`**：复用 `geometry.board_polygons`、`terrain_polygons`、`formation.footprint`、`terrain_geometry.effective_board`，按 `(board, rules_config, objective_set)` 缓存静态目标圈种子、掩体/遮蔽交集与绕障凸拐点提示；将 Aqshy Twist 移除的目标及动态摧毁的地形作为**增量覆盖层（delta overlay）**处理，不污染基础静态缓存。
 
 ---
 
-#### 4.3.2 意图 DSL 与数据结构（`arena/brain/intents.py`）
-严格使用继承自 `arena.model.Data` 的 Pydantic Schema，通过 JSON Schema 约束 LLM 输出：
+#### 4.3.2 意图 DSL 与数据结构（`arena/brain/intents.py`，B3 起完整启用）
+严格使用继承自 `arena.model.Data` 的冻结 Pydantic Schema，通过 JSON Schema 约束 LLM 输出（同时校验跨字段合法 ID，拒绝幻觉单位/目标）：
 
 ```python
 GoalKind = Literal[
@@ -215,7 +229,7 @@ class TriggerRule(Data):
 class GamePlan(Data):
     battle_round: int
     priority_choice_if_won: Side
-    active_tactic_focus: str | None = None          # v10 当前主攻战术卡 ID
+    active_tactic_focus: str | None = None
     objective_plan: dict[str, Literal["secure", "contest", "ignore", "bait"]]
     cp_reserve_for_opponent_turn: Annotated[int, Field(ge=0, le=5)] = 1
     cp_priorities: tuple[str, ...] = ("all_out_defence", "covering_fire", "redeploy")
@@ -235,107 +249,113 @@ class PhasePlan(Data):
 
 ---
 
-#### 4.3.3 几何候选采样器（`arena/brain/candidates.py`）—— 解决“盲猜坐标”的核心
-取代让 LLM 拍脑袋填 `[x, y]`，针对每个 `UnitIntent` 生成 6–12 个**经过物理校验与战术标注**的候选动作：
+#### 4.3.3 几何与攻防候选采样器（`arena/brain/candidates.py`）
+取代让 LLM 盲猜坐标，围绕战术意图生成少量（典型 6–12 个）**经权威校验器过滤与标注**的合法候选：
 
-1. **目标圈黄金点采样（`sample_objective_slots`）**：
-   - 在目标争夺圈边缘向内 `0.35″`（最大化向外卡位或贴靠掩体）按极角每 `30°` 取点；
-   - 若与 `cover`/`obscuring` 地形有交集，额外采样交集质心及面向敌军方向的地形内缩点（确保全员满足 `all_obscuring`）；
-   - 若英雄需要 `Guarded Hero`，在友军步兵底盘外扩 `2.5″` 与目标圈的交集中采样。
-2. **威胁边界卡距采样（`sample_threat_boundary`）**：
-   - 计算敌方主力近战单位的“最大移动 + 期望冲锋（如 7″ 或 9″）”包络线；
-   - `stage_charge` 在包络线外 `+0.25″` 且距我方下轮目标最近的弧线上采样；
-   - `zone_deny` 以我方后场空隙中心布置 `spread` 阵型，使 9″ 排斥圆完全覆盖侧翼与后方目标圈。
-3. **屏护线几何求解（`sample_screen_line`）**：
-   - 连接 `protect_unit` 与最近敌方 `HAMMER` 的质心连线，取垂直平分方向，在被保护单位前方 `3.2″`（大于 3″ 交战范围，防止敌军连带卷入 Pile-in）用 `formation="spread"` 生成横向展开落位。
-4. **Visibility Graph 自动绕障航点**：
-   - 当直线段穿过 `Obstacle` 或 `no_stop` 高台陡坡时，自动从 `BoardTopology` 注入 1–3 个凸拐点作为 `waypoints`，交由现有 `move_preview.preview()` 生成精确 `Proposal`。
-5. **v9 分火与 v13 暴击最优组合器（`propose_attack_allocations`）**：
-   - 当单位拥有多种武器或溢出伤害明显（如高伤打残血 1 血小队）时，枚举把远程/近战不同武器槽分配给 1–2 个合法目标的组合，并在 `v13` 下自动遍历 `Crit (Mortal)` / `Crit (2 Hits)` / `Crit (Auto-wound)` 选期望杀伤最高项。
+1. **权威校验器复用原则**：
+   - 常规移动、跑/撤/Redeploy 落位、冲锋、Pile-in、Power Through：一律经 [move_preview.py](../../arena/move_preview.py) `preview()` 与 [formation_solver.py](../../arena/formation_solver.py) `plan_formation()`（复用底盘碰撞、椭圆旋转扫掠、顺序占位、连贯性、地形陡坡、动态禁区、可见接战与真实票据）；
+   - 特殊位移与布设走专属验证器：重设走 `warscroll_v11`，预备队走 `advanced_v9`，地道/替换/轮首派系地形布设走 `terrain_v12`；
+   - Visibility Graph 拐点与目标圈极角点**仅作为采样种子（hints）**，所有产出候选必须通过逐模合法性与权威提交校验。
+2. **四类核心空间采样器**：
+   - `sample_objective_slots`：基于真实目标 40mm 标记/底盘测距生成内缩占点位、掩体/遮蔽交集点及 `Guarded Hero` 护卫位；
+   - `sample_threat_boundary`：基于敌方移动+冲锋包络线采样 `stage_charge` 安全蓄势点与 `zone_deny` 9″ 封锁展开位；
+   - `sample_screen_line`：在被保护友军与最近敌方 `HAMMER` 间 `> 3.2″` 拉出横向 `spread` 屏护线；
+   - `waypoints` 绕障注入：直线段遇障碍/`no_stop` 时注入 1–3 个拓扑凸拐点交由 `preview()` 精算。
+3. **v9 分火与 v13 锁骰/暴击组合器（`propose_attack_allocations`）**：
+   - 严格复用 [advanced_v9.py](../../arena/advanced_v9.py) 的 `attack_options`、`select_weapons`、`lock_options`、`declare_attack`、`allocated_batches`；
+   - 按真实 `(model_id, weapon_slot_id)` 检查武器互斥、去重、攻击次数库存与合法 `CritChoices`；在 `allocate_attacks` 窗内严格锁定现有 `attack_id` 与骰数，禁止换武器或重掷；
+   - 枚举少量高价值合法组合并保留淘汰原因（支持比默认菜单更丰富的合法分火）。
+4. **可审计指标口径**：每个采样调用显式分类计数 `native_legal`、`repaired_legal`、`unsolved`、`timeout`；严禁剔除无解或超时样本来人为压低偏移均值。
 
 ---
 
 #### 4.3.4 统一局面价值函数 $V(s)$（`arena/brain/evaluator.py`）
-对任意假设状态 $s$（相对于本方 `side`）在 **< 3 ms** 内给出标量评分与可解释分项账单 `ScoreBreakdown`：
+输出标量评分与可解释分项账单 `ScoreBreakdown`（B1 先落薄版 v13 评分，后续按用例渐进丰富）：
 
 $$
 V(s) = w_{\text{vp}} \Delta \text{VP}_{\text{real}} + w_{\text{proj}} \Delta \text{VP}_{\text{proj}}(s) + w_{\text{tac}} \Phi_{\text{tactic}}(s) + w_{\text{mat}} \Delta M(s) + w_{\text{pos}} \Phi_{\text{pos}}(s) - w_{\text{risk}} R_{\text{next}}(s) + w_{\text{cp}} \Phi_{\text{cp}}(s)
 $$
 
-各项精确定义如下：
-- **已落袋与当轮预期主分 $\Delta \text{VP}_{\text{real}} + \Delta \text{VP}_{\text{proj}}(s)$**：当前已得分差 + 按当前站位结算回合末主分（`season_v10.contests(s)` 或 `battle.score(s)`）的净胜期望，并按剩余轮数乘以守点稳固度系数（OC 净胜余量 $\ge 5$ 为稳固）。
-- **赛季战术卡进度势能 $\Phi_{\text{tactic}}(s)$**（v10+ 激活）：读取 `season_v10.card_status(s, side)`，不仅对本回合已达成阶给满分（+5 VP），还对“距离达成下一阶仅差一次移动/冲锋”的连续几何进度赋予平滑引导分（0.0 ~ 3.5 VP 等效值），消除稀疏奖励断层。
-- **兵力价值差 $\Delta M(s)$**：双方在场及可入场预备队的有效点数差。残血多模单位按存活模型占比计分；单体巨兽/英雄引入**击杀折价奖励**（压空敌方单位最后 1 点血额外奖励该单位 25% 基础价值，因为死人没有输出和 OC）。
-- **空间站位奖励 $\Phi_{\text{pos}}(s)$**：
-  - 远程/法师处于 `all_obscuring` 或 `guarded_hero` 的安全加分；
-  - `SCREEN` 单位成功阻挡敌军冲锋通道的屏障加分；
-  - 近战单位预留目标圈切入距离的机动加分。
-- **下回合暴露风险 $R_{\text{next}}(s)$**：对敌方尚未行动或下回合可行动的单位，按 `E[敌射击伤害] + P(敌冲锋成功) × E[敌近战伤害]` 折算我方预期战损点数。
-- **CP 影子价格 $\Phi_{\text{cp}}(s)$**：根据本回合剩余阶段与敌方潜在火力动态定价 1 CP 的保留价值（例如敌方主力尚未开火且我方主力无掩护时，保留 1 CP 用于 `All-out Defence` 的影子价值高于盲目 `All-out Attack`）。
+各项工程口径（严格对齐 v10 原创与 v13 官方 Aqshy 差异）：
+- **已得与预期主分 $\Delta \text{VP}_{\text{real}} + \Delta \text{VP}_{\text{proj}}(s)$**：统一经对应场景权威计分逻辑对照校验（[season_v10.py](../../arena/season_v10.py) `end_scoring` 与 [aqshy_official.py](../../arena/aqshy_official.py) 官方计分谓词作为黄金基准）。官方模式显式纳入 `live_objectives`、§32.3 非粘性地形控制、实际目标分配、抢先手封锁、战局专属主分与提前结束条件，使用真实 40mm 标记/底盘距离而非近似圆环。
+- **赛季战术卡进度势能 $\Phi_{\text{tactic}}(s)$**：原创 v10 可读取 `card_status` 的 `projected_met` 等字段；官方 Aqshy `card_status` 仅提供当前卡阶与下一题名，须由 `evaluator.py` 对接官方谓词计算当轮可达成度，并在已定用例上渐进补充平滑几何引导分。
+- **兵力价值差 $\Delta M(s)$**：读取 `ValuationTable` 的动态战力（存活模型/武器/OC、替换谱系、预备队状态与零点实体边际价值），并对压空单体/最后模型的击杀赋予折价奖励。
+- **空间站位 $\Phi_{\text{pos}}(s)$ 与暴露风险 $R_{\text{next}}(s)$**：评估 `all_obscuring`、`guarded_hero`、屏护阻断与切入距离；伤害预测显式传入 `attack_mode`、`ability_source`，遵循 `target.health` 截断与条件 Ward 的 normal/mortal 分量拆分（复用 [attack_math.py](../../arena/attack_math.py)、[attack_v8.py](../../arena/attack_v8.py)、[tactics.py](../../arena/tactics.py)）。
+- **CP 影子价格 $\Phi_{\text{cp}}(s)$**：结合本轮剩余阶段、潜在敌火与反应资格动态评估保留 1 CP 的边际价值。
 
 ---
 
-#### 4.3.5 阶段级期望束搜索（`arena/brain/search.py`）
-不做慢速随机 MCTS，采用贴合战锤确定性几何 + 解析骰子分布的 **Expectimax Beam Search**：
+#### 4.3.5 有界搜索、状态共享与缓存隔离（`arena/brain/search.py`，B2b 起实施）
 
-1. **普通阶段束搜索（Move / Shooting / Hero）**：
-   - 搜索树深度 = 本阶段待激活友军数（通常 3–6 层），束宽 $B = 6$；
-   - 每层展开当前单位的 Top-$K$（$K=5$）候选动作，用 `move_preview.project()` 推进状态（对于射击/法术，用期望伤害折算后的确定性代表状态推进，避免组合爆炸）；
-   - 阶段叶节点附带**一层对手最优反击近似**（计算 $R_{\text{next}}(s)$），选出使阶段末 $V(s)$ 最大的首步动作。
-2. **冲锋与交替近战专项搜索（Charge & Alternating Combat）**：
-   - **冲锋序列规划**：冲锋成败高度二元化。对冲锋成功率 $p \in (0.15, 0.90)$ 的动作同时展开 `成功分支 (权重 p)` 与 `失败原地停留分支 (权重 1-p)`，自动学会“先冲稳点或先冲诱饵骗出对手反冲锋/全力防御，再冲主力锤子”。
-   - **近战交替激活 Minimax（深度 4 ply）**：模拟 `Strike-first -> 正常交替选单位 -> Strike-last` 的完整顺序（复用 `combat_v8.order_of`）。AI 会自然涌现出桌面高手的核心技巧：**永远优先激活那些“敌方尚未挥刀且能被我方这一刀砍残/砍死”的交战点**，而不是去砍已经行动过的敌军。
-3. **时间护栏**：全量接入现有 [search_budget.py](../arena/search_budget.py)，单窗口搜索硬上限默认 `350 ms`；超时立即返回当前已评估的最优合法候选，保证零超时崩溃。
+基于代码端在 Apple M1 上对 33 / 105 / 153 模真实 v13 快照的性能实测（见 [brain-agent-eval.md](../handoffs/brain-agent-eval.md#本机真实状态测量)）：
+- 浅拷贝 `BattleState.model_copy()` 仅 `0.0017 ms`，替换单个 `Unit` 引用约 `0.004–0.005 ms`（12 分支约 `115–117 KiB`），而 `model_copy(deep=True)` 达 `1.5–6.5 ms`（`2.8–7.7 MiB`）；
+- 单次合法移动预览 `5–23 ms`，单次 `Moved` 投影 `1.3–5.6 ms`，`season_v10.contests` `0.88–5.43 ms`；
+- **完整移动菜单 `choose_actions`** 在 33 模已需 `379 ms`，105–153 模达 `8.0–8.6 s`。
 
----
-
-#### 4.3.6 Plan Monitor、战局记忆与跨局经验库（`monitor.py` & `memory.py`）
-- **Plan Monitor 重规划判定**：
-  - 每次引擎推进状态后对比 `GamePlan.replan_triggers`：
-    - 若发生**对手抢双回合**、**关键单位全灭**、**主攻目标点失守**或**实际 VP 落后计划 ≥ 6 分** → 标记 `dirty_l1 = True`，下一本方窗口重调 L1 `Strategist`；
-    - 若发生**某单位冲锋掷骰失败**或**法术被驱散/反噬** → 标记 `dirty_l2 = True`，仅重排当前阶段剩余单位的 `PhasePlan`（例如冲锋失败后，后手单位自动改为跟进补位屏护）。
-- **对手画像（Opponent Modeling）**：实时统计对手本局的 `aggression_index`（冲锋风险偏好）、`cp_hoarding_rate`（是否习惯留 CP 打反冲锋/掩护射击），注入 L1/L2 提示词。
-- **跨局复盘库（`arena/brain/playbooks.json`）**：提供离线 CLI 子命令 `python -m arena brain reflect <replay.jsonl>`，用开启思考的模型分析失分回合，提炼不超过 3 条结构化对阵守则（按 `我方阵营 vs 敌方阵营 + 地图 ID` 索引），下局 L1 自动检索最多 5 条高胜率守则注入 System Prompt。
+据此确立四条硬工程规范：
+1. **零深拷贝 + 隔离试投**：搜索分支严格采用不可变稀疏共享（仅替换变更 `Unit` 与 `units` 元组，禁止对共享容器原地写入）。如需试投权威命令，构造独立分支引擎、独立 RNG 与无副作用持久化回调，绝不污染主对局随机流、日志与命令幂等缓存。
+2. **明确投影近似边界**：`move_preview.project()` 仅折叠传入事件（如 `Moved`），不包含 `Engine.submit()` 的完整过境伤害、多池、死亡触发与续接；`tactics.forecast` 采用静态默认拔模序且跳过 `Fight Through the Pain` 与触发链。因此搜索枝条必须：
+   - 骰后确定性命令走真实规则投影；
+   - 含随机/触发不确定性的动作**严禁盲目用单一期望伤害状态替代**（会扭曲尾刀与战术卡阈值），改用少量代表性离散分支（如击毁 / 重创 / 存活，带精确概率）或在复杂反应、伤害池、裁判边界显式截断重算。
+3. **务实自适应搜索深度与合作式限时**：
+   - B2b 首轮采用可验证的有界配置（**深 1–2、束宽 2–4**），优先覆盖移动与锁骰后攻击，再试点冲锋双分支与 2–4 ply 交替近战 Minimax；
+   - 宿主将**同一个绝对截止时间**透传给 [search_budget.py](../../arena/search_budget.py) 与 `move_preview.preview()`（避免 `preview()` 自建 85/235 ms 独立预算导致超支）；超时立即返回已验证的合法最优解，单独统计预算退化频次；
+   - `350 ms` 搜索预算**不包含完整菜单构造时间**；若后续要求“含菜单 350 ms 硬限时”，须等待 Phase 6A-1a 移动菜单优化交接并实测，或另行冻结有界菜单接口。
+4. **快照键动态几何缓存（严禁以 `state.version` 或无保护 `id(state)` 建键）**：
+   - 动态几何缓存键必须包含实体 ID、真实坐标、高程、朝向、底盘尺寸、存活/在场状态、动态地形状态及适用的规则/阶段/修正语义；跨分支共享需用 bounded LRU 与安全快照键（防对象复用误命中）；
+   - 强制配齐**冷/热等价负例测试**（同 `state.version` 不同位姿、朝向/高程变化、显化移除、地形摧毁、伤亡拔模、Phase 切换、同位姿不同遮蔽/射程修正）。
 
 ---
 
-## 5. 模型与 API 层改造规范
+#### 4.3.6 Plan Monitor、版本化记忆与受控复盘（`monitor.py` & `memory.py`，B4/B5）
+- **Plan Monitor（带触发冷却）**：每次引擎提交后检查 `GamePlan.replan_triggers`（抢双回合、关键单位全灭、目标失守/被 Twist 移除、VP 偏离 ≥ 阈值 → 标记 `dirty_l1`；冲锋失败、法术反制/反噬 → 标记 `dirty_l2`），并施加单回合重规划次数上限与冷却防止抖动烧预算。
+- **版本化对手画像与记忆**：记录已提交结果、对手 `aggression_index` 与 `cp_hoarding_rate`，仅写入可公开信息，严禁把未公开推导污染回放。
+- **审核制跨局复盘（B5）**：`python -m arena brain reflect <replay.jsonl>` 仅输出独立复盘候选产物，经人工或基准验证通过后再合并入版本化 `arena/brain/playbooks.json`，避免错误经验污染线上策略。
 
-### 5.1 开启 DeepSeek V4.1 Flash 思考模式
-针对 [agent.py](../arena/agent.py) 与新模块 `arena/brain/llm.py` 做以下升级：
+---
 
-| 调用层级 | 模型 | `thinking` 配置 | `max_tokens` | 多模态 PNG 输入 | Prefix Cache 策略 |
+## 5. 模型与 API 层改造规范（B3 起实施，此前 0 付费调用）
+
+### 5.1 DeepSeek V4.1 Flash 思考模式与协议对齐
+基于代码端核查的 DeepSeek 官方文档，升级 `arena/brain/llm.py`（保持既有 `agent.py` / `tool_agent.py` 路径独立不破坏）：
+
+| 调用层级 | 模型 | `thinking` 与 `reasoning_effort` | `max_tokens`（初设，实测校准） | 多模态 PNG 输入 | Prefix Cache 策略 |
 | --- | --- | --- | --- | --- | --- |
-| **L1 Strategist** | `deepseek-flash`（可选 `deepseek-v4-pro`） | `{"type": "enabled"}` | `4096` | 首轮或重规划时附带全局标注战术图 | 共享静态规则 + 军表 + L0 矩阵前缀（预计命中率 > 80%） |
-| **L2 Operational** | `deepseek-flash` | 复杂阶段 `enabled`，简单阶段 `disabled` | `2048` / `600` | 仅在 `move` / `charge` 阶段附带一次 | 与 L1 完全共用同一 `system` 前缀，最大化缓存复用 |
+| **L1 Strategist** | `deepseek-flash`（可选 `deepseek-v4-pro`） | `{"type": "enabled"}`，显式配 `reasoning_effort`（`low`/`high`/`max`） | `4096`（需验合法 JSON 完成率与 `finish_reason`） | **仅 `deepseek-flash` 支持图像**；切换 `deepseek-v4-pro` 时自动禁图走纯文本 | 稳定不变前缀（规则/军表/输出契约）置顶，动态状态与图像置尾 |
+| **L2 Operational** | `deepseek-flash` | 复杂阶段 `enabled`（`low`/`high`），简单阶段 `disabled` | `2048` / `600` | B3b 对照验证后再定默认开关（先纯文本基线） | 与 L1 共用稳定 `system` 前缀；L0 矩阵本地检索后只注入相关对位 |
 | **L3 Tiebreaker** | `deepseek-flash` | `{"type": "disabled"}` | `300` | 否（纯结构化候选对比表） | 同上 |
 
 > [!IMPORTANT]
-> **API 兼容与成本预留修正**：
-> 1. DeepSeek 开启 `thinking` 时，响应体包含 `message.reasoning_content` 与 `message.content`，且不允许随意固定极端 `temperature`（开启思考时不传 `temperature` 或按官方兼容规范处理）。`brain_trace.jsonl` 需保存 `reasoning_content` 摘要供复盘，但只对 `content` 做 Pydantic JSON 校验。
-> 2. `usage` 中的 `completion_tokens` 包含了思考 token。`ApiBudget.reserve()` 不能直接按 `4096 * $1.20 / 1M` 全额冻结额度导致误停，改为：**按历史平均输出 token 的 2.0 倍做动态预留，收到回包后在 `settle()` 按真实 `completion_tokens` 精确多退少补**。
+> **API 协议与硬预算铁律（修正 v1.0 草案）**：
+> 1. **请求参数**：原生 HTTP JSON 路径把 `thinking: {"type": "enabled"}` 放顶层（OpenAI SDK 用 `extra_body`）。开启思考时**省略 `temperature`、`presence_penalty`、`frequency_penalty`**（官方忽略）；Flash 的 `top_p` 仅思考模式有效（`0.95–1.0`）。配合 `response_format: {"type": "json_object"}` 与提示中的 JSON 示例，只对 `message.content` 做严格 Pydantic + 跨字段合法 ID 校验；无原生 tool calling 时无需回传 `reasoning_content`。
+> 2. **Token 计费防重复**：`usage.completion_tokens` 已包含思考 token（`completion_tokens_details.reasoning_tokens` 仅供观测，绝不可再次加总计费）。记录请求 ID 与响应 `model`。
+> 3. **硬预算采用最坏情况预授权（禁止用 `2×均值` 放行硬上限）**：硬预算检查按**零缓存命中 + 文本与协议开销 + 图像上界（约 1,024 tok/图）+ 本次 `max_tokens` + 失败重试上界**全额预留，收到真实 `usage` 后结账；超时或缺失 `usage` 时保留预留额并限制重试，同时独立输出“已确认费用”与“未确认保留额”。`2×历史均值` 仅用于软耗时/软费用预测，不得用于放行硬上限。
+> 4. **分级定价参考与上限口径**：按公开峰时费率（Flash 命中/未命中/输出 `$0.006 / $0.30 / $1.20` per 1M；Pro `$0.044 / $1.32 / $3.96`；谷时减半），Flash 单次 `20k 未命中输入 + 4096 max_tokens` 最坏上界约 `$0.01092`，8 次上界约 `$0.0873`。因此规格明确分设**每方限额**、**整场限额**与**联赛总限额**，80% 缓存命中率作为优化目标而非预留假设。
+> 5. **B3b 联调递进顺序**：获准付费后严格按 **① 纯文本 JSON → ② Thinking + JSON → ③ Thinking + JSON + Flash PNG** 三步对照验证，记录首响/完成时延、合法 JSON 率与质量增益。
 
-### 5.2 增强版战术视觉图（可选叠加层）
-在不破坏 TTS 和现有 `render_png` 默认输出的前提下，为 L1/L2 提供 `render_tactical_png(state, topology)` 可选开关：在 1024×768 图上用半透明虚线画出目标 3″ 争夺圈、敌方主力威胁圈边界与候选落点编号（`#1`, `#2`, `#3`），让多模态模型实现“看编号选点”而非“看刻度尺猜坐标”。
+### 5.2 增强版战术视觉图（B3b 可选对照）
+在不改动现有 `render_png` 默认输出与 TTS 的前提下，提供可选 `render_tactical_png(state, topology)` 叠加层，在 1024×768 图上标注目标 3″ 争夺圈、威胁边界与候选编号（`#1`, `#2`, `#3`），仅在 B3b 图像对照试验中开启并与纯文本对照评估收益。
 
 ---
 
 ## 6. CLI、配置与可观测性接口
 
-### 6.1 `arena match` 新增参数（[match_cli.py](../arena/match_cli.py)）
-- `--red` / `--blue`：扩充枚举为 `("script", "terminal", "tts", "ai", "tool-ai", "brain")`。
-- `--brain-profile`：`competitive`（默认，最大化胜率）| `fast`（全关 L2 思考，极速对局）| `pure-search`（零 LLM 纯 L0+L3 离线模式，零 API 成本）。
-- `--strategist-model`：默认跟随 `--model`（`deepseek-flash`），可单独指定 `deepseek-v4-pro`。
+### 6.1 `arena match` 新增参数（B2a 起分阶段接入 [match_cli.py](../../arena/match_cli.py)）
+- `--red` / `--blue`：扩充枚举为 `("script", "terminal", "tts", "ai", "tool-ai", "brain")`（B2a 先接 `pure-search`，B3/B4 开放 LLM profile）。
+- `--brain-profile`：`pure-search`（B2a 起，零 LLM 离线）| `fast`（B3/B4，全关 L2 思考）| `competitive`（B4 起，完整分层）。
+- `--strategist-model`：默认跟随 `--model`（`deepseek-flash`），可单独指定 `deepseek-v4-pro`（自动关闭 L1 图像）。
 - `--thinking`：`auto`（默认，按层开启）| `on` | `off`。
+- **向后兼容冻结**：`arena match` 默认 `--rules` 保持 `9`、`--red/--blue` 默认 `script`、`abilities compile` 默认 `10`、`preflight` 默认 `v13`。
 
-### 6.2 新增基准与联赛入口（`python -m arena brain ...`）
-- `python -m arena brain puzzles --profile competitive`：运行 48 道分类战术残局并输出分类得分雷达表。
-- `python -m arena brain league --rounds 12 --maps all`：运行双向先后手自动联赛，输出胜率置信区间、场均 VP 差、偏移均值与每局美元成本。
-- `python -m arena brain reflect <replay.jsonl>`：赛后复盘提炼经验条目。
+### 6.2 离线探针与联赛入口（`python -m arena brain ...`）
+- `python -m arena brain probe ...`（B1 可选只读入口，或模块脚本）：对冻结快照运行估值、候选与评分探针，输出可审计 JSON/Markdown 报告。
+- `python -m arena brain puzzles ...`（B2 验原版 8 题；B5 扩至 48 题盲测）。
+- `python -m arena brain league ...`（B5，配对互换阵营/先后手联赛）。
+- `python -m arena brain reflect <replay.jsonl>`（B5，输出待审核离线复盘产物）。
 
-### 6.3 指标与回放兼容性
-- `replay.jsonl`：**100% 保持现有 v8–v13 格式不变**，所有历史回放回归清单（`replay-regression.json`）与 TTS 实机播放零改动直通。
-- `metrics.json`：向后兼容现有字段，新增 `brain_metrics` 块（记录 L1/L2/L3 各层调用数、`reasoning_tokens`、重规划次数、束搜索剪枝率、平均评估耗时）。
+### 6.3 回放与指标兼容性
+- `replay.jsonl`：**100% 保持现有 `v1–v13` 格式与配置哈希不变**，48 份历史回放原件/摘要/终局零变化。
+- `metrics.json`：向后兼容既有字段，B2+ 新增 `brain_metrics` 块（记录各层调用数、菜单/候选/搜索/LLM 分项耗时、预算截断与退化次数、已确认与未确认费用、`reasoning_tokens`、重规划次数）。
 
 ---
 
@@ -345,19 +365,54 @@ $$
 
 ```mermaid
 flowchart LR
-    B1["Phase B1: L0 知识层 + 候选采样 + V(s)"] --> B2["Phase B2: L3 期望束搜索与纯 Python 选手"]
-    B2 --> B3["Phase B3: 意图 DSL + L2 阶段参谋"]
-    B3 --> B4["Phase B4: L1 战略层(开思考) + Monitor"]
-    B4 --> B5["Phase B5: 48 题残局库 + 联赛调优与经验闭环"]
+    B1["B1: 离线工具底座\n(估值旁表 + 候选 + 薄版 V(s))"] --> B2A["B2a: 插件式选手\n+ 38 窗确定性基线"]
+    B2A --> B2B["B2b: 有界束搜索\n(深1-2 宽2-4 + 冲锋/近战试点)"]
+    B2B --> B3A["B3a: L2 意图/预算/错误\n纯离线 Mock 验证"]
+    B3A --> B3B["B3b: 获准小额 Flash 实测\n(文本→Thinking→图像对照)"]
+    B3B --> B4["B4: L1 战略层 + Monitor\n+ 同种子消融"]
+    B4 --> B5["B5: 48 题盲测 + 正式联赛\n+ 审核制复盘"]
 ```
 
-| 里程碑 | 交付模块 | 关键改动 | 硬性验收门槛（DoD） |
-| --- | --- | --- | --- |
-| **B1 · 几何采样与评估底座** | `knowledge.py`, `candidates.py`, `evaluator.py` + `new_recruit.py` 单队点数补丁 | 实现对位矩阵、绕障采样点生成、$V(s)$ 分项评分；单测全覆盖 | 1. 现有单元测试 + 历史回放 100% 通过；<br/>2. 采样候选合法率 100%，平均修复偏移 **≤ 0.5″**；<br/>3. 单次 $V(s)$ 评估 P95 **< 3 ms**。 |
-| **B2 · 纯引擎战术执行器** | `compiler.py`, `search.py` + `--brain-profile pure-search` | 完成全 28 类 `decision_kind` 零 LLM 处理器与近战 Minimax | 1. **零 API 调用**下五轮打满 v10/v13 三张地图零报错；<br/>2. 对 `script` 胜率 **100%**；<br/>3. 现有 8 道 Phase 4 残局零 LLM 得分 **≥ 7/8**。 |
-| **B3 · 意图编译与 L2 协同** | `intents.py`, `operational.py`, `llm.py`（含思考模式与预算结算） | 阶段首调 V4.1 Flash 生成 `PhasePlan`，驱动集火、屏护与激活顺序 | 1. 对现有 `tool-ai` 双向镜像 6 局胜率 **≥ 65%**；<br/>2. 日志中可验证出现先削弱后集火、残血保点等跨单位协同。 |
-| **B4 · L1 战略规划与重规划** | `strategist.py`, `monitor.py`, `memory.py` + `match_cli.py` 集成 | 接入五轮战略规划、双回合推演、CP 跨回合配额与偏差触发器 | 1. 对 `tool-ai` 双向 12 局胜率 **≥ 70%**，场均净胜 **≥ +8 VP**；<br/>2. 单局峰时成本 **≤ $0.08**，单局耗时 **≤ 120s**；<br/>3. TTS 协议 2 环回含中文解说验收通过。 |
-| **B5 · 题库扩建与自进化闭环** | `brain_puzzles.py`（48 题）, `league.py`, `playbooks.json` | 建立六大维度残局库、CMA-ES / 网格权重寻优与赛后复盘 | 1. 48 道进阶残局得分 **≥ 90%**；<br/>2. 消融实验证明 L1、L2、Search 各层均有正向净胜率贡献。 |
+| 里程碑 | 交付模块与范围 | 放行门禁与硬性证据（DoD） |
+| --- | --- | --- |
+| **B1 · 离线工具底座**<br>（🧊 `Frozen`，已授权开工） | `arena/brain/{__init__,knowledge,candidates,evaluator,probe}.py` + 离线探针与单测。外置估值旁表（不改 `Unit`）、少量高价值移动/攻防候选、薄版 v13 评分与缓存负例测试。**零 CLI 选手接线、零改动 `__main__.py`/`match_cli.py`、零 API、零 TTS、零核心回放/模型改动。** | 详见 [§7.1 Phase B1 冻结开工单](#b1-freeze-order)（339 单测 + 48 回放 100% 不变；输出候选 100% 引擎合法；固定有解例 100% 覆盖；修复偏移均值 ≤ 0.5″；33 模热路径 `V(s)` P95 < 3.0 ms）。 |
+| **B2a · 38 窗纯引擎基线** | `arena/brain/{compiler,player}.py` + `--red/--blue brain --brain-profile pure-search`。覆盖全 38 选手窗确定性策略与 2 裁判窗阻断、空菜单/重试防死循环。 | **0 外部 API**；每个实际选手窗与裁判边界有定向单测；v13 官方三图互换阵营/先手打满五轮零非法提交、零崩溃；记录对 `script` 的配对胜率与 VP。 |
+| **B2b · 有界束搜索** | `arena/brain/search.py`（深 1–2 / 束宽 2–4 起步，优先移动与锁骰后攻击，试点冲锋双分支与交替近战）。透传统一 `SearchBudget` 截止时间。 | **0 外部 API**；记录预算截断与覆盖明细；Phase 4 原版 8 残局在固定版本复验（拟议 **≥ 7/8**）；对 B2a 同种子对比展现正向净胜率/VP 提升。 |
+| **B3a · L2 离线契约与硬预算** | `intents.py`, `operational.py`, `llm.py`（离线假客户端全覆盖）。验证 Schema 严格校验、过期计划、空/截断 JSON、重试上界、并发最坏情况预授权与安全退路。 | **0 外部 API**；假客户端覆盖全部异常与预算边界且旧 `ai`/`tool-ai` 回归全绿。 |
+| **B3b · 获准小额 Flash 实测** | 经用户单独授予付费额度后，按“纯文本 JSON → Thinking+JSON → Thinking+JSON+Flash PNG”阶梯实测。 | 记录首响/完成时延、合法 JSON 率、真实与未确认费用及跨单位协同日志证据；6 局配对仅作摸底校准，不作最终胜率定论。 |
+| **B4 · L1 战略层与 Monitor** | `strategist.py`, `monitor.py`, `memory.py`。接入 `ChoosePriority` 双回合推演、五轮战略计划、触发冷却、版本化记忆与分层调用/费用/时延上限。 | 同种子对 B2/B3 消融；分场景分项报端到端与 P95（拆分菜单/搜索/LLM）；每方与整场费用严格不破硬上限；12 局验趋势；TTS 环回随主线 C 决策单列。 |
+| **B5 · 48 题盲测、正式联赛与复盘** | 冻结训练集与 48 题盲测集、配对联赛驱动 `league.py`、审核制离线复盘 `reflect` 与 `playbooks.json`。 | 48 题盲测 **≥ 90%**（报分项雷达）；预设样本量与置信区间的双向互换正式联赛证明 L1/L2/Search 各层正向贡献；付费编排另行授权。 |
+
+---
+
+<a id="b1-freeze-order"></a>
+
+### 7.1 Phase B1 冻结开工单（`Frozen（已对齐可开工）`）
+
+> **当前状态**：🧊 **`Frozen（已对齐可开工）`** — 用户已于 2026-11-30 拍板确认 `D1=A, D2=A, D3=A, D4=A, D5=A+A, D6=同意` 并正式授权代码端（`code_phaseB`）按本契约实施 Phase B1。
+
+1. **首验规则版本与固定输入集（已锁定 D1=A, D2=A）**：
+   - 首验版本：**`v13`**（0 付费 API，脱离 Phase 6A-1a `v14` 独立推进；`v1–v13` 48 份既有回放 100% 不可破坏；`v8–v12` 不在 B1 扩写专有策略）。
+   - 固定军表与快照：
+     1. 官方 Aqshy 双 380 分夹具（`arena/fixtures/new_recruit/stormcast-380.json` vs `skaven-380.json`，对照金样本 `tests/fixtures/matchplay-v13-aqshy-official.jsonl`）；
+     2. 1 份 `v13` 原创战局快照（校验原版与官方 Aqshy 双计分路径适配）；
+     3. 固定小桌正反边界微场景：普通走位、绕障窄路、混合/椭圆底盘、20 模连贯性、Aqshy Twist 目标被移除、动态派系地形销毁、**同 `state.version` 不同位姿/修正的缓存隔离负例**、以及无解/超时边界用例；
+     4. 大桌诊断快照（仅做性能诊断观测，不作 B1 阻断门禁）：`output/phase5e2b1/acceptance/replay.jsonl`（105 模）与 `output/stress_2000pt/m5/run/replay.jsonl`（153 模）。
+2. **允许与禁止改动边界（已锁定 D4=A）**：
+   - **允许**：新增 `arena/brain/{__init__.py, knowledge.py, candidates.py, evaluator.py, probe.py}`（独立离线探针以 `.venv/bin/python -m arena.brain.probe` 运行）、`tests/test_brain_b1*.py`、B1 固定快照测试夹具与离线评估报告产物（例如 `output/brain_b1/`），以及代码端按协作规则在交付后更新 `docs/00-project-status.md` 与 `docs/feedback/` 回执。
+   - **严禁**：修改 `arena/model.py`（含严禁给 `Unit` 加 `points`）、`arena/engine.py`、`arena/battle.py`、`arena/replay.py`、`arena/season_v10.py` 核心回放/哈希逻辑；**严禁修改 `arena/__main__.py` 与 `arena/match_cli.py`**（正式 CLI 留 B2a）；严禁修改 `arena/tts/arena.lua` 与 `hud.xml`；严禁任何外部联网或 DeepSeek API 调用；严禁把 Phase 6A-1a 的菜单重构作为 B1 隐含工作。
+3. **B1 交付物清单**：
+   - `arena/brain/knowledge.py`：外置 `ValuationTable`（绑定 `(rules_revision, source_digest, unit_id)`，区分 `reviewed_base`/`exported`/`heuristic_fallback`/`unknown`，支持动态存活战力、`replacement_of` 谱系、预备队与零点实体边际价值）+ 静态板拓扑与增量覆盖层 + 静态武器档案。
+   - `arena/brain/candidates.py`：少量高价值移动候选（目标圈/掩体/威胁边界/屏护线/绕障提示，经 `move_preview.preview()` 权威校验）+ v9/v13 合法分火与暴击组合枚举；全量区分报告 `native_legal / repaired_legal / unsolved / timeout`。
+   - `arena/brain/evaluator.py`：薄版 v13 局面价值函数 $V(s)$ 与可解释 `ScoreBreakdown`，控点与主分对照 `season_v10.end_scoring` / `aqshy_official` 黄金谓词，伤害/暴露预测经共享 `attack_math`/`attack_v8` 显式传 `attack_mode`/`ability_source` 与条件 Ward 分量。
+   - `arena/brain/probe.py`（及离线报告）：可复现执行 B1 全套固定用例（`.venv/bin/python -m arena.brain.probe`），输出合法率、覆盖率、偏差分布、控制/伤害误差、冷/热缓存等价性、33 模热路径与 105/153 模诊断 P95。
+4. **B1 硬性放行门槛（DoD，已锁定 D3=A）**：
+   - 既有 **339/339 单测** + 新增 B1 全套单测全绿；
+   - 全部 **48/48 份 `v1–v13` 回放**原件 SHA-256、配置摘要与复原终局 100% 不变；
+   - 输出候选 **100% 通过权威引擎校验**，所有固定有解案例候选覆盖率 **100%**（每例 ≥ 1 个可提交解），原生/修复/无解/超时分母全量可审计；
+   - 走位修复偏移均值 **≤ 0.5″**（参照口径：采样目标锚点 vs 权威逐模落位质心；原生合法计 `0″`，严禁丢弃失败例）；
+   - 静态/动态几何缓存通过全部冷/热等价负例测试（同 `state.version` 零串味）；
+   - **33 模热路径单次 `V(s)` 评估 P95 < 3.0 ms**（不含完整菜单构造；标明机器与冷/热口径），105/153 模大桌独立输出诊断读数。
 
 ---
 
@@ -365,18 +420,23 @@ flowchart LR
 
 | 风险项 | 触发场景 | 缓解措施 |
 | --- | --- | --- |
-| **`BattleState.model_copy` 在束搜索中成为 CPU 瓶颈** | 60–120 模大桌多单位深层展开时 Python 对象拷贝与 Shapely 多边形重建偏慢 | 1. 复用现有 `AttackGeometry` 空间包围盒缓存；<br/>2. 搜索中间层只拷贝变更的 `Unit` 元组引用（`BattleState` 其余不可变元组零拷贝共享）；<br/>3. 严格受 `SearchBudget(0.35s)` 保护，超时平滑退化为贪心 Top-1。 |
-| **开启 `thinking` 后单次 LLM 思考过长拖慢实时观战** | L1 在复杂残局输出 3000+ 思考 token 耗时 8–12 秒 | 1. L1 每大回合仅触发 1 次（全场比赛仅 5–7 次），且通过 `Presenter.notice` 在 TTS 顶栏实时提示观众；<br/>2. 设置 L1 单次超时 25s，超时自动降级由 L2/L3 接管当轮，绝不断局。 |
-| **LLM 战略幻觉（下达物理不可能的目标）** | L1/L2 要求移速 5″ 的步兵一回合跨半场抢敌方基地点 | `compiler.py` 编译意图时若发现目标最短路径需 > 2 回合，自动降级转换为沿最短走廊的 `stage_charge` / 推进航点，并在 `monitor` 中向下一轮反馈实际可达进度。 |
-| **新战卷能力（v11–v13）效果未被 $V(s)$ 显式建模** | 新增传送、祈祷积点或特殊被动 | L0 读取 `AbilityPack` 元数据摘要传给 L1/L2，利用 LLM 的规则文本理解力下发 `ActivateAbility` / `Relocate` 意图，L3 负责落点几何合法性与基础安全性评分。 |
+| **大桌完整移动菜单耗时过长（8+ 秒）拖垮端到端耗时** | 105–153 模场景调用完整 `choose_actions` | 1. B1/B2 性能口径将菜单构造与搜索评估分离计量；<br>2. 优先复用 Phase 6A-1a 交付的 `engaged_units` AABB/局部缓存，或后续冻结有界菜单接口；<br>3. 搜索节点严格用稀疏 `model_copy`（~0.005 ms），严禁深拷贝。 |
+| **缓存污染或跨分支对象复用导致幽灵几何判断** | 同 `state.version` 试探分支或 `id(state)` 复用 | 强制按真实实体位姿/朝向/高程/地形/规则修正快照建键 + 有界 LRU + B1 冷/热等价负例单测锁死。 |
+| **开启 `thinking` 后长尾请求或超时穿透预算** | L1 输出大量思考 token 或网络超时未返回 `usage` | 1. 硬预算采用最坏情况全额预授权，超时保留预留额并限重试；<br>2. 设置单次超时与 L1/L2 重规划冷却，超时平滑降级由 L3 纯搜索接管当窗。 |
+| **LLM 战略幻觉或非法 JSON / 过期状态** | 模型输出不存在的 ID、截断 JSON 或跨半场不可达目标 | `content` 严格 Pydantic + 跨字段 ID 校验；不可达意图由 `compiler.py` 降级为沿最短走廊的 `stage_charge`；异常时无条件回退到已验证 L3 候选。 |
+| **新战卷能力（v11–v13/v14）未被 $V(s)$ 显式建模** | 新增传送、祈祷或未知原语 | L0 读取已审核能力元数据摘要供上层感知，未知/高风险窗口按 `conservative` 策略与权威校验兜底，绝不伪造动作。 |
 
 ---
 
 <a id="brainagent-decisions"></a>
 
-## 9. 待确认决策项（进入开发前拍板）
+## 9. 已拍板决策记录（2026-11-30 用户确认）
 
-1. **主攻规则版本**：B1–B4 的默认验收基准是否直接定在最新的 **`v13`（含 `v10` 赛季地图战术卡 + `v11` 战卷 + `v12` 派系地形 + `v13` 暴击选择）**，同时向下兼容 `v8–v12`？
-2. **解说风格偏好**：在 TTS 观战时，`BrainAgent` 的公开解说（`commentary`）与嘲讽（`taunt`）你更倾向于**硬核战术解说风**（如“解放者卡 3″ 圈进林地遮蔽，留 1 CP 防反冲”），还是**战锤阵营角色扮演风**（雷铸神兵/斯卡文鼠人台词口吻）？
-3. **是否立即启动 Phase B1**：确认后即可在 `arena/brain/` 下开始实现 B1（`Unit` 点数补丁 + L0 `knowledge.py` + 几何采样 `candidates.py` + 评估函数 `evaluator.py` 及配套单测）。
-4. **与 Phase 6 的排期和 B1 验收范围**。是否允许离线 B1 并行，还是等待指定 Phase 6 里程碑。首验指标、后续付费上限和 TTS 验收安排分别确认。
+| 编号 | 决策项 | 已定结论 |
+| --- | --- | --- |
+| **D1** | 全局排期与并行策略 | **选项 A**：立即冻结离线 B1 并授权开工（脱离 6A-1a 独立基于 v13 推进；v14 与菜单优化待 6A-1a 交付后按需对接）。 |
+| **D2** | 主攻规则版本与向下兼容 | **选项 A**：首验与核心能力锚定 `v13`（官方 Aqshy 双 380 表 + 原创 v13 快照）；硬守 `v1–v13` 48 份回放 100% 不变；`v8–v12` 仅在 B2 复验 Phase 4 原版 8 残局。 |
+| **D3** | B1 离线验收硬门槛 | **选项 A**：输出候选 100% 权威合法、固定有解例 100% 覆盖、全分母可审计修复偏移均值 ≤ 0.5″；33 模热路径单次 `V(s)` P95 < 3.0 ms（不含完整菜单），105/153 模单列诊断报告。 |
+| **D4** | B1 最小 CLI 边界 | **选项 A**：B1 仅交付 `arena/brain/` 模块、`tests/` 与独立探针 `.venv/bin/python -m arena.brain.probe`，零改动 `arena/__main__.py` 与 `match_cli.py`（正式 CLI 接入留 B2a）。 |
+| **D5** | 中文解说风格 & TTS 排期 | **选项 A + A**：解说采用“硬核战术解说为主 + 少量阵营风味”；继续保持 TTS 表现层暂缓，B4 仅验离线轨迹与术语，TTS 环回与 20 条 v13 Aqshy 字幕并入后续 TTS 重启专项。 |
+| **D6** | 后续 B3b/B4 付费预算框架 | **已同意**：当前保持 0 付费；后续 B3b/B4 联调采用最坏情况预授权硬封顶，并按每方 / 整场 / 联赛三级单独审批具体美元限额。 |
