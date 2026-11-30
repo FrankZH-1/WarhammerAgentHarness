@@ -1,6 +1,6 @@
 # 战锤推演智能体（BrainAgent）PRD 与详细技术设计书
 
-- **文档状态**：v1.3 — **Phase B1 `✅ 已独立验收通过（0 返工，commit e4802f9）`**；Phase B2–B5 架构草案待按片冻结与授权（详见 [B1 验收结论](../handoffs/brain-b1-acceptance.md)）
+- **文档状态**：v1.4 — **Phase B1 `✅ 已验收（e4802f9）`**；**Phase B2a `🧊 Frozen（已对齐可开工，用户授权推进 B2/B3 离线片）`**；Phase B2b / B3a 待前片验收后逐片冻结；**Phase B3b（付费实测）须用户单独审批美元上限**
 - **适用代码基线**：`tabletop-arena` `v13`（Git 根提交 `85caef7` 起；支持 AoS4 规则修订版 `v8`–`v13`，离线 B1 首验锚定 `v13`，详见 [当前工程基线](../00-project-status.md)）
 - **新增模块命名空间**：`arena/brain/`（B2a 起接入 CLI 选手标识 `--red brain` / `--blue brain`；B1 保持纯离线底座）
 - **默认模型选型**：`deepseek-flash`（服务模型 `DeepSeek-V4.1-Flash-1017`，按层动态开关 `thinking`，支持图像），L1 可选配置切换 `deepseek-v4-pro`（纯文本，不支持图像）
@@ -376,7 +376,7 @@ flowchart LR
 | 里程碑 | 交付模块与范围 | 放行门禁与硬性证据（DoD） |
 | --- | --- | --- |
 | **B1 · 离线工具底座**<br>（✅ 已验收，`e4802f9`） | `arena/brain/{__init__,knowledge,candidates,evaluator,probe}.py` + 离线探针与单测。外置估值旁表（不改 `Unit`）、少量高价值移动/攻防候选、薄版 v13 评分与缓存负例测试。 | **已于 2026-11-30 独立验收通过（0 返工）**：355/355 单测、48/48 回放、移动 23/23 & 攻击 7/7 合法、7/7 有解覆盖、偏移均值 0.014″、10/10 缓存负例、33 模热评 P95 0.340 ms。见 [B1 验收结论](../handoffs/brain-b1-acceptance.md)。 |
-| **B2a · 38 窗纯引擎基线** | `arena/brain/{compiler,player}.py` + `--red/--blue brain --brain-profile pure-search`。覆盖全 38 选手窗确定性策略与 2 裁判窗阻断、空菜单/重试防死循环。 | **0 外部 API**；每个实际选手窗与裁判边界有定向单测；v13 官方三图互换阵营/先手打满五轮零非法提交、零崩溃；记录对 `script` 的配对胜率与 VP。 |
+| **B2a · 38 窗纯引擎基线**<br>（🧊 `Frozen`，已授权开工） | `arena/brain/{compiler,player}.py` + `match_cli.py` 接入 `--red/--blue brain --brain-profile pure-search`。覆盖全 38 选手窗确定性策略与 2 裁判窗阻断、空菜单/重试防死循环、多模实盘走位核验。 | 详见 [§7.2 Phase B2a 冻结开工单](#b2a-freeze-order)（**0 付费 API**；355+ 新增单测全绿；48 回放不变；v13 官方三图配对打满五轮零非法/崩溃/兜底）。 |
 | **B2b · 有界束搜索** | `arena/brain/search.py`（深 1–2 / 束宽 2–4 起步，优先移动与锁骰后攻击，试点冲锋双分支与交替近战）。透传统一 `SearchBudget` 截止时间。 | **0 外部 API**；记录预算截断与覆盖明细；Phase 4 原版 8 残局在固定版本复验（拟议 **≥ 7/8**）；对 B2a 同种子对比展现正向净胜率/VP 提升。 |
 | **B3a · L2 离线契约与硬预算** | `intents.py`, `operational.py`, `llm.py`（离线假客户端全覆盖）。验证 Schema 严格校验、过期计划、空/截断 JSON、重试上界、并发最坏情况预授权与安全退路。 | **0 外部 API**；假客户端覆盖全部异常与预算边界且旧 `ai`/`tool-ai` 回归全绿。 |
 | **B3b · 获准小额 Flash 实测** | 经用户单独授予付费额度后，按“纯文本 JSON → Thinking+JSON → Thinking+JSON+Flash PNG”阶梯实测。 | 记录首响/完成时延、合法 JSON 率、真实与未确认费用及跨单位协同日志证据；6 局配对仅作摸底校准，不作最终胜率定论。 |
@@ -413,6 +413,37 @@ flowchart LR
    - 走位修复偏移均值 **≤ 0.5″**（参照口径：采样目标锚点 vs 权威逐模落位质心；原生合法计 `0″`，严禁丢弃失败例）；
    - 静态/动态几何缓存通过全部冷/热等价负例测试（同 `state.version` 零串味）；
    - **33 模热路径单次 `V(s)` 评估 P95 < 3.0 ms**（不含完整菜单构造；标明机器与冷/热口径），105/153 模大桌独立输出诊断读数。
+
+---
+
+<a id="b2a-freeze-order"></a>
+
+### 7.2 Phase B2a 冻结开工单（`Frozen（已对齐可开工）`）
+
+> **当前状态**：🧊 **`Frozen（已对齐可开工）`** — 用户已于 2026-11-30 指示连续推进 B2/B3；按正交切片与零付费红线，先执行 **B2a（纯引擎 38 窗确定性选手基线，0 付费 API）**，独立验收后再逐片冻结 B2b 与 B3a；付费 B3b 另行呈报美元限额审批。
+
+1. **核心范围**：
+   - 在 `arena/brain/` 下实现插件式选手 `BrainPlayer` 与全量 38+2 窗口确定性路由器/执行器（如 `compiler.py`、`player.py`，复用 B1 `knowledge.py` / `candidates.py` / `evaluator.py`）；
+   - 在 `arena/match_cli.py` 做最小向后兼容接入：
+     - `--red` / `--blue` 扩充枚举加入 `"brain"`（默认值保持 `"script"`）；
+     - 新增 `--brain-profile`（B2a 支持 `pure-search`，默认 `pure-search`）；
+     - `--short` 与 `brain` 互斥报错；`pure-search` 绝不调用 `read_api_key()`；
+     - 在 `metrics.json` 向后兼容新增 `brain_metrics`（按 `decision_kind` 与策略分类统计窗数、重试/兜底/保守降级次数、分项耗时与 `model_calls: 0`）。
+2. **全量 38 选手窗 + 2 裁判窗契约**：
+   - 严格按复合路由键 `(rules_revision, decision_kind, available_action_types, decision.side)` 分派；
+   - 显式追踪 5 类策略标签：`forced`（单项非移动或强制开窗/掷骰/反噬直出）、`strategy`（B1 候选+`Evaluator` 评分择优）、`conservative`（预算耗尽/未知能力安全兜底至已验证合法菜单项）、`referee`（`magic_judge`/`ruling` 严禁选手代发，若误传入明确抛 `ValueError`）、`unsupported`（空菜单等异常明确报错，绝不无限重试）；
+   - 关键窗口语义必须落地：`priority` 区分 `Initialize`/`RollPriority`（`forced`）与 `ChoosePriority`（`strategy`）；`end_turn` 由双方按 `Decision.side` 复用；`allocate_attacks` 锁 `attack_id` 且禁换武器/重掷；`shooting_opponent` 支持反应流内随机攻击；`allocate_damage` 综合评估控点、连贯性与战力而非机械保特职；`select_damage_pool` 遵循 v12+ `pool_id`/owner/continuation；
+   - `BrainPlayer` 须实现 `live.py:play_window()` 的 `max_attempts`、`record_fallback`、`record_accepted` 协议，无需修改 `arena/live.py`。
+3. **允许与禁止改动边界**：
+   - **允许**：新增 `arena/brain/{compiler,player}.py`（及必要只读辅助模块）、`arena/match_cli.py` 最小接线、`tests/test_brain_b2a*.py`、离线报告 `output/brain_b2a/report.json`、代码端更新 `docs/00-project-status.md` 与 `docs/feedback/brain_b2a_feedback.md`。
+   - **严禁**：修改 `arena/model.py`、`arena/engine.py`、`arena/battle.py`、`arena/live.py`、`arena/replay.py`、`arena/season_v10.py`、`arena/agent.py`、`arena/tool_agent.py`、`arena/tts/arena.lua`、`arena/tts/hud.xml`、PM 文档 `docs/specs/*` 与 `docs/roadmap.md`；**0 付费 DeepSeek API 与 0 外部联网**。
+4. **B2a 硬性放行门槛（DoD）**：
+   - 既有 **355/355 单测**（含 B1 全套）+ 新增 B2a 全套单测全绿；
+   - 全部 **48/48 份 `v1–v13` 历史回放**原件 SHA-256、配置摘要与复原终局 100% 不变；
+   - 定向单测覆盖**全部 38 个选手窗口 + 2 个裁判窗阻断 + 空菜单/重试防死循环**；
+   - 增补真实双 380 快照上**多模单位（5 模 Liberators、3 模椭圆 Palladors、20 模 Clanrats）**的走位采样验证，报告合法率与实际质心偏移；
+   - 官方 v13 Aqshy **三张地图配对五轮实战**（`into_the_fire`、`bloodstained_coasts`、`avalanche_of_ash`，双 380 表，`brain(pure-search)` vs `script` 红蓝互换共 6 场固定种子全五轮对局）：**0 非法提交、0 崩溃、0 兜底窗、0 外部 API**，6 份生成 `replay.jsonl` 100% 通过 `arena.replay.restore()`，并记录配对胜率、净 VP、分项耗时与 `brain_metrics`；
+   - `arena match` 默认 `--rules 9`、`--red/--blue script` 行为 100% 不变。
 
 ---
 
