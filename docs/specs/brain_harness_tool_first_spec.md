@@ -1,8 +1,8 @@
 # BrainAgent 新路线规格与开工单：工具优先（CLI / MCP）+ 现成 Harness → 极薄对局调度壳
 
-- **文档状态**：**v1.1（已完成代码端只读技术对齐）** — **切片 H1 `Frozen（已对齐可开工）`** · 切片 H2 / H3 `已对齐，待前一切片独立验收并查额度后逐片冻结`
+- **文档状态**：**v1.2** — **切片 H1 `✅ 已验收（89d38d0，0 返工）`** · **切片 H2 `Frozen（已对齐可开工）`** · 切片 H3 `已对齐，待 H2 验收并查额度后冻结`
 - **更新日期**：2026-11-30
-- **代码基线**：`v13` + BrainAgent B1–B3b 已验收基线（Commit `25313e0`，397/397 单测、48/48 历史回放 + 8/8 实网回放无损复原）
+- **代码基线**：`v13` + BrainAgent B1–B3b + **H1** 已验收基线（Commit `89d38d0`，415/415 单测、48/48 历史回放无损复原）
 - **关联文档**：[全局路线图](../roadmap.md) · [当前工程基线](../00-project-status.md) · [BrainAgent 原 PRD](BrainAgent-PRD与架构设计.md)
 
 ---
@@ -45,7 +45,7 @@
 
 ---
 
-### 切片 H1：`Frozen（已对齐可开工）` — 无状态持久化对局会话协议（`arena/brain/session.py` + `arena session`）
+### 切片 H1：`✅ 已验收（89d38d0，0 返工）` — 无状态持久化对局会话协议（`arena/brain/session.py` + `arena session`）
 
 #### 3.1.1 会话目录结构与原子/崩溃恢复契约（如 `output/sessions/<session_id>/`）
 1. **`replay.jsonl`**（唯一权威对局状态源）：
@@ -104,7 +104,7 @@
 
 ---
 
-### 切片 H2：`已对齐，待 H1 验收后冻结` — 6 类冠军级无状态测算与落位工具（`arena/brain/tools.py`）
+### 切片 H2：`Frozen（已对齐可开工）` — 6 类冠军级无状态测算与落位工具（`arena/brain/tools.py`）
 
 所有工具严格满足：**纯确定性（0 LLM）**、**精简白名单 JSON**、**几何落位经权威引擎验证并落盘返回 `proposal_id`**。
 
@@ -175,8 +175,8 @@
 
 | 切片 | 状态 | 允许改动边界 | 硬性验收门禁（0 付费 DeepSeek API） |
 | --- | --- | --- | --- |
-| **H1 · 会话协议** | 🧊 **Frozen（可开工）** | 新增 `arena/brain/session.py`、`tests/test_brain_session.py`；最小修改 `arena/__main__.py`、`arena/brain/probe.py` | 1. 既有 **397 项单测 + 新增单测**全绿、`probe.py --replay-before` **48/48 PASS**；<br/>2. CLI 跑通完整五轮 `v13` 对局，`replay.jsonl` 经 `arena.replay.restore()` 终局完全一致；<br/>3. 过期 `window_id`、非法提案、幂等重放、反应窗必停、`--auto-micro` 白名单、`--opponent manual`、`referee_required`、WAL 两类崩溃恢复、跨进程逐事件等价与 **0 `seed`/RNG 泄露**全部测通。 |
-| **H2 · 6 类测算工具** | 📋 待 H1 验收后冻结 | 新增 `arena/brain/tools.py`、`tests/test_brain_tools.py`；必要时扩展 `arena/brain/candidates.py` 并接线 `arena/brain/session.py` | 1. 6 工具在 `v13` 33 模与 60+ 模夹具单测全绿、满足 33 模计算 P95 硬门禁；<br/>2. **定向冠军战术反证用例**：构造“7″ 冲锋 58.33% 高暴露 + 炮灰前贴 >3″/后留 ≥4″ 屏护”局面，验证 `evaluate_strike` 正确量化冲锋词条与暴露风险、`design_screen` 产出合法 `proposal_id` 并通过权威提交、`simulate_double_turn_risk` 检验冲突碰撞并量化屏护前后战损下降；<br/>3. 拥挤棋盘无解/超时优雅降级不崩溃。 |
+| **H1 · 会话协议** | ✅ **已验收（`89d38d0`，0 返工）** | 新增 `arena/brain/session.py`、`tests/test_brain_session.py`；最小修改 `arena/__main__.py`、`arena/brain/probe.py` | 415/415 单测、48/48 历史回放无损、五轮 v13 CLI 完赛与 `restore()` 一致、WAL/幂等/零泄露全绿（见 [H1 验收结论](../handoffs/brain-h1-acceptance.md)）。 |
+| **H2 · 6 类测算工具** | 🧊 **Frozen（可开工）** | 新增 `arena/brain/tools.py`、`tests/test_brain_tools.py`；必要时扩展 `arena/brain/candidates.py` 并接线 `arena/brain/session.py`（注册 6 工具至 `TOOLS`） | 1. 6 工具在 `v13` 33 模与 60+ 模夹具单测全绿、满足 33 模计算 P95 硬门禁；<br/>2. **定向冠军战术反证用例**：构造“7″ 冲锋 58.33% 高暴露 + 炮灰前贴 >3″/后留 ≥4″ 屏护”局面，验证 `evaluate_strike` 正确量化冲锋词条与暴露风险、`design_screen` 产出合法 `proposal_id` 并通过权威提交、`simulate_double_turn_risk` 检验冲突碰撞并量化屏护前后战损下降；<br/>3. 拥挤棋盘无解/超时优雅降级不崩溃。 |
 | **H3 · MCP 壳与战术 Skill** | 📋 待 H2 验收后冻结 | 新增 `arena/brain/mcp_server.py`、`.agents/skills/warhammer-commander/{SKILL.md,scripts/arena_cli.sh}`、`tests/test_brain_mcp.py` | 1. MCP `stdio` JSON-RPC 2.0 握手、`ping`、`tools/list`、`tools/call`（8 工具）与错误语义全量本地环回通过；<br/>2. 通过 MCP/CLI 驱动至少 1 场完整五轮 `v13` 端到端对局（0 非法、回放无损复原、含多步提交刷新验证）；<br/>3. 提供 Antigravity / Codex / dsh 三端开箱挂载命令与复验清单。 |
 
 > [!IMPORTANT]

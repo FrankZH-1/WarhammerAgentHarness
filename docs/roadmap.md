@@ -2,7 +2,7 @@
 
 - **维护角色**：PM / Architect（跨线排期与契约统筹）
 - **更新日期**：2026-11-30
-- **代码基线**：`v13` + BrainAgent B1–B3b（提交 `25313e0`；离线单测 `397/397`、历史回放 `48/48`、Phase 4 8 残局 `8/8`、B3b 实网回放 `8/8`、5×2000 分双审计 `0 findings`，详见 [当前工程基线](00-project-status.md)）
+- **代码基线**：`v13` + BrainAgent B1–B3b + **H1**（提交 `89d38d0`；离线单测 `415/415`、历史回放 `48/48`、Phase 4 8 残局 `8/8`、B3b 实网回放 `8/8`、5×2000 分双审计 `0 findings`，详见 [当前工程基线](00-project-status.md)）
 - **关联入口**：[项目总索引](INDEX.md) · [工程手册与主线台账](specs/engineering_playbook.md#main-ledger) · [Phase 6 总架构](specs/phase6_architecture.md) · [BrainAgent PRD](specs/BrainAgent-PRD与架构设计.md) · [Tool-First 新路线规格 (H1–H3)](specs/brain_harness_tool_first_spec.md)
 
 ---
@@ -29,8 +29,8 @@ flowchart LR
         B1["B1: 离线估值旁表 + 候选采样 + V(s)\n(✅ 已验收 · e4802f9)"]
         B2["B2a ✅ (d24d5d5) → B2b ✅ (5a23d56)\n8/8 残局 · 12/12 五轮零非法"]
         B3["B3a ✅ (fa4532a) → B3b ✅ (f711b5b)\n真实 Flash 联调 + 8/8 实盘复原"]
-        H1["H1: 无状态会话协议 arena session\n(🧊 已冻结开工 · 0 付费 API)"]
-        H2["H2: 6 类冠军级测算/落位工具\n(📋 已对齐 · 0 付费 API)"]
+        H1["H1: 无状态会话协议 arena session\n(✅ 已验收 · 89d38d0)"]
+        H2["H2: 6 类冠军级测算/落位工具\n(🧊 已冻结开工 · 0 付费 API)"]
         H3["H3: 极薄 MCP Server + 三端 SKILL.md\n(📋 已对齐 · 0 付费 API)"]
         S2["阶段二: 极薄专用对局调度壳\n(复用 llm.py + H1/H2 工具)"]
         B1 --> B2 --> B3 --> H1 --> H2 --> H3 --> S2
@@ -80,8 +80,8 @@ flowchart LR
 | **B2b · 有界束搜索** | ✅ **已验收（0 返工，`5a23d56`）** | `search.py` 有界束搜索（深 1–2 / 宽 3）、冲锋双分支、交替近战 3-ply Minimax、统一 `SearchBudget` 透传、Phase 4 8 残局 | **0 付费 API**；377/377 单测、48/48 回放不变；**Phase 4 8 残局 8/8 满分**；12/12 局零非法/兜底/崩溃（对 `script` 5W-1L +20.50 VP） |
 | **B3a · L2 离线契约与硬预算** | ✅ **已验收（0 返工，`fa4532a`）** | `intents.py`、`llm.py`（`BrainBudget` 原子最坏预授权）、`operational.py`、CLI 扩展与 `brain_trace.jsonl` | **0 付费 API**；390/390 单测、48/48 回放不变；`llm.py` 冻结留作阶段二直用，`operational.py` 暂停迭代 |
 | **B3b · 真实 Flash 阶梯实测** | ✅ **已验收（0 返工，`f711b5b`）** | 真实 DeepSeek V4.1 Flash 三阶协议对照（文本/Thinking/PNG）+ 截断/Schema 重试修补 + 官方 v13 配对五轮摸底实测 | 397/397 离线单测、48/48 历史回放 + 8/8 实盘回放复原；Brain 侧 0 非法/0 崩溃/0 兜底；对 `tool-ai` 完赛 2/2 胜 (+29.5 VP)，对 B2b 4W-2L（单局峰时仅 \$0.008–\$0.011），归档 29 条协同证据 |
-| **H1 · 无状态持久化会话协议** | 🧊 **已冻结开工（已获用户授权）** | `arena/brain/session.py` + `arena session {start,state,tool,commit}` + 私有 PRNG/WAL 崩溃恢复 + 窗口所有者停靠状态机 + `probe.py` 48 回放白名单保护 | **0 付费 API**；397+ 单测 & 48/48 回放无损；五轮 v13 CLI 完赛且 `replay.restore()` 一致；0 `seed`/RNG 泄露 |
-| **H2 · 6 类冠军级测算与落位工具** | 📋 已对齐，待 H1 验收后冻结 | `arena/brain/tools.py`（`intel_brief` / `evaluate_strike` / `design_screen` / `design_hold_or_stage` / `simulate_double_turn_risk` / `evaluate_micro_and_cp`） | **0 付费 API**；33 模计算 P95 硬门禁 + 60+ 模诊断；7″ 冲锋高暴露 + 3.1″/4″ 屏护 + 双连动冲突与减损定向反证用例全绿 |
+| **H1 · 无状态持久化会话协议** | ✅ **已验收（0 返工，`89d38d0`）** | `arena/brain/session.py` + `arena session {start,state,tool,commit}` + 私有 PRNG/WAL 崩溃恢复 + 窗口所有者停靠状态机 + `probe.py` 48 回放白名单保护 | **0 付费 API**；415/415 单测 & 48/48 回放无损；五轮 v13 CLI 完赛且 `restore()` 一致；0 `seed`/RNG 泄露（见 [H1 验收](handoffs/brain-h1-acceptance.md)） |
+| **H2 · 6 类冠军级测算与落位工具** | 🧊 **已冻结开工（已获用户授权）** | `arena/brain/tools.py`（`intel_brief` / `evaluate_strike` / `design_screen` / `design_hold_or_stage` / `simulate_double_turn_risk` / `evaluate_micro_and_cp`） | **0 付费 API**；33 模计算 P95 硬门禁 + 60+ 模诊断；7″ 冲锋高暴露 + 3.1″/4″ 屏护 + 双连动冲突与减损定向反证用例全绿 |
 | **H3 · 极薄 MCP 壳 + 三端战术 Skill** | 📋 已对齐，待 H2 验收后冻结 | `arena/brain/mcp_server.py`（stdlib stdio JSON-RPC 2.0，8 工具）+ `.agents/skills/warhammer-commander/{SKILL.md,scripts/arena_cli.sh}` | **0 付费 API**；MCP 全量环回通过 + 五轮 v13 端到端实打验证 + Antigravity / Codex / dsh 三端挂载清单 |
 | **阶段二 · 极薄专用调度壳 & 联赛（原 B4/B5 升级）** | 📋 待第一阶段棋力验证后立项 | 复用 H1/H2 工具 + B3a `llm.py` 硬预算，补 300–500 行快慢双脑调度壳、快照刷新与正式联赛 | 不重写引擎或工具层；直连 `live.Player` / TTS 观战 |
 
