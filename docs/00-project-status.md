@@ -38,11 +38,15 @@ v3–v7 为现行 CLI 的存量读取版本。v8–v13 可由 `match --rules N` 
 
 ## BrainAgent B1 离线底座
 
-代码端已完成 B1，固定探针放行，待 PM 独立审计签字。交付包括估值旁表和静态对位、权威引擎校验的离线候选、v13 可解释评分及独立探针。移动候选复验 23/23，攻击候选 7/7，固定有解例 7/7。全 25 次移动采样的偏移口径均值 0.014″，33 模热评分 P95 为 0.202 ms。运行 `.venv/bin/python -m arena.brain.probe` 可获取报告。[B1 工程回执](feedback/brain_b1_feedback.md)
+B1 已通过 PM 独立审计并签字结项（`0a771b8`）。交付包括估值旁表和静态对位、权威引擎校验的离线候选、v13 可解释评分及独立探针。移动候选复验 23/23，攻击候选 7/7，固定有解例 7/7。全 25 次移动采样的偏移口径均值 0.014″，33 模热评分 P95 为 0.202 ms。运行 `.venv/bin/python -m arena.brain.probe` 可获取报告。[B1 工程回执](feedback/brain_b1_feedback.md)
+
+## BrainAgent B2a 确定性选手
+
+代码端已交付插件式 `pure-search`，待 PM 独立验收。新增 `--red/--blue brain`、`--brain-profile pure-search`，对局按原协议落盘并增写 `brain_metrics`。定向 38 个选手窗、2 个裁判窗通过。官方 Aqshy 三图互换共六场打满并逐份复原，零实盘拒绝、崩溃、重试、兜底或外部 API。Brain 胜 4 负 2，场均净 VP +5.33。[B2a 工程回执](feedback/brain_b2a_feedback.md)
 
 ## 已复验
 
-- 全量自动化测试 **355/355 通过**，含既有 339 项及 B1 新增 16 项，耗时 15.651 秒。
+- 全量自动化测试 **367/367 通过**，含既有 355 项和 B2a 新增 12 项，耗时 29.274 秒。
 - 本地 v1–v13 **48/48 份 JSONL 复原通过**，施工前后的原件 SHA-256、适用配置摘要和复原终局指纹均一致。其中 5 份是 Git 内测试夹具，43 份是本机 `output/` 的历史产物。新检出需保留或另行复制该目录才能复验全部 48 份。
 - 据专项回执，五场 2000 分对局共 7,035 条事件，终验双审计 `0 findings / 0 bugs / 0 obscuring exposures`。本次复原日志，专项重跑及审计结果沿用回执。[v13 修补回执](feedback/stress_2000pt_bugfix_feedback.md) · [专项终验](specs/stress_2000pt_dossier.md)
 
@@ -64,4 +68,4 @@ PY
 - **TTS 实机。** 3C3 有 33 模五轮和 120 模实机播通记录。v13 M2 实机只核实开局校准与暂停态，完整五轮实机播放待复核。1,694 步干跑与 TCP 环回有独立证据，20 种 Aqshy 事件仍缺专属中文字幕。专项排期暂缓。[工程回执](feedback/engineering_handover_2026-11-28.md)
 - **数据覆盖。** 2000 分实际输入为 New Recruit 格式夹具，官方网页原始导出兼容还需取证。Aqshy 已落地五张详图，其余七图进入 Phase 6A-M，特殊战卷和其余战团仍按 Phase 6 分片。[专项总案](specs/stress_2000pt_dossier.md) · [Phase 6 路线](specs/phase6_architecture.md#phase6-roadmap)
 - **底座与性能。** v14、目录、补丁和独立审计器已冻结待开工。v13 的递归配置投影仍需冻结。M5 移动菜单优化后的端到端收益待实测。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [Phase 6 评估](feedback/p6_eval_1_answer.md)
-- **AI 的验证口径。** Phase 4 最终补丁的同版双向付费镜像待复验。v12／v13 的付费 `ai`／`tool-ai` 实战缺证。BrainAgent B1 待独立验收，B2 及之后的切片待单独授权。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [B1 工程回执](feedback/brain_b1_feedback.md)
+- **AI 的验证口径。** Phase 4 最终补丁的同版双向付费镜像待复验。v12／v13 的付费 `ai`／`tool-ai` 实战缺证。BrainAgent B2a 待独立验收，B2b 待前置验收和规格冻结。[工程交接回执](feedback/engineering_handover_2026-11-28.md) · [B2a 工程回执](feedback/brain_b2a_feedback.md)

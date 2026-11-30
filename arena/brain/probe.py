@@ -347,7 +347,8 @@ def replay_manifest():
     records = {}
     for root in (ROOT / "tests", ROOT / "output"):
         for path in sorted(root.rglob("*.jsonl")):
-            if path.is_relative_to(ROOT / "output/brain_b1"):
+            relative = path.relative_to(ROOT)
+            if relative.parts[0] == "output" and relative.parts[1].startswith("brain_b"):
                 continue
             raw = path.read_bytes()
             header = json.loads(raw.splitlines()[0])

@@ -11,6 +11,8 @@ from pydantic import TypeAdapter
 
 from . import season_v10
 from .agent import DEFAULT_MODEL, DeepSeekPlayer, ModelChoice, estimate_cost_usd, read_api_key
+from .battle import decision_side
+from .brain.player import BrainPlayer, summarize as summarize_brain
 from .demo import DEFAULT_SEED, load_battle, load_scenario
 from .prompt import MatchPrompt
 from .formation import Deployment
@@ -27,9 +29,11 @@ from .tts.transport import Bridge
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
-    players = ("script", "terminal", "tts", "ai", "tool-ai")
+    players = ("script", "terminal", "tts", "ai", "tool-ai", "brain")
     parser.add_argument("--red", choices=players, default="script")
     parser.add_argument("--blue", choices=players, default="script")
+    parser.add_argument("--brain-profile", choices=("pure-search",), default="pure-search",
+                        help="BrainAgent profile (default: pure-search, offline)")
     parser.add_argument("--tts", action="store_true", help="show the match on the local TTS table")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--vision", action="store_true", help="send the in-memory tactical PNG to the model")
@@ -152,6 +156,9 @@ async def match(args: argparse.Namespace) -> LiveState:
         raise ValueError("timeout must be finite and positive")
     if args.faction_terrain and (args.short or args.rules < 12):
         raise ValueError("faction terrain setup requires --rules 12 or later")
+    brain_enabled = "brain" in (args.red, args.blue)
+    if args.short and brain_enabled:
+        raise ValueError("brain requires a five-round battle")
     if args.short and "tool-ai" in (args.red, args.blue):
         raise ValueError("tool-ai requires a five-round battle")
     if args.short and any((args.battleplan, args.board, args.red_roster, args.blue_roster, args.deployment, args.referee, args.ability_pack,
@@ -244,7 +251,9 @@ async def match(args: argparse.Namespace) -> LiveState:
     tool_prompt = build_prompt(initial) if "tool-ai" in (args.red, args.blue) else None
     api_key = read_api_key() if {"ai", "tool-ai"} & {args.red, args.blue} or args.judge_model else ""
     judge = DeepSeekJudge(api_key, args.judge_model, args.timeout) if args.judge_model else None
-    if not args.short and args.rules >= 10:
+    if brain_enabled:
+        folder = "brain_b2a"
+    elif not args.short and args.rules >= 10:
         folder = {10: "phase5b", 11: "phase5c", 12: "phase5d", 13: "phase5e"}[args.rules]
     elif tool_prompt:
         folder = "phase4"
@@ -260,10 +269,14 @@ async def match(args: argparse.Namespace) -> LiveState:
             stack.push_async_callback(presenter.close)
         players = {}
         modes: tuple[tuple[Side, str], ...] = (("red", args.red), ("blue", args.blue))
+        roster_bytes = ({side: path.read_bytes() for side, path in (
+            ("red", args.red_roster), ("blue", args.blue_roster)) if path is not None} if brain_enabled else None)
         for side, mode in modes:
             match mode:
                 case "script":
                     players[side] = ScriptPlayer()
+                case "brain":
+                    players[side] = BrainPlayer(side, profile=getattr(args, "brain_profile", "pure-search"), roster_bytes=roster_bytes)
                 case "terminal":
                     players[side] = TerminalPlayer()
                 case "tts":
@@ -285,10 +298,27 @@ async def match(args: argparse.Namespace) -> LiveState:
         try:
             print(f"Replay: {journal.resolve()}", flush=True)
             referee = terminal_ruling if args.referee == "terminal" else None
+            magic_referee = terminal_magic if referee else None
+            runtime_judge = judge.runtime if judge else None
+            if brain_enabled and (referee or runtime_judge):
+                def note_referee(callback):
+                    if callback is None:
+                        return None
+
+                    async def delegate(snapshot):
+                        player = players[decision_side(snapshot)]
+                        if isinstance(player, BrainPlayer):
+                            player.record_referee(snapshot)
+                        return await callback(snapshot)
+
+                    return delegate
+
+                referee = note_referee(referee)
+                magic_referee = note_referee(magic_referee)
+                runtime_judge = note_referee(runtime_judge)
             state, wall_seconds = await run_match(journal, players, args.seed, presenter,
-                                                  initial=initial, referee=referee,
-                                                  runtime_judge=judge.runtime if judge else None,
-                                                  magic_referee=terminal_magic if referee else None)
+                                                  initial=initial, referee=referee, runtime_judge=runtime_judge,
+                                                  magic_referee=magic_referee)
             render(state, output / "final.png")
         finally:
             rows = [
@@ -300,8 +330,12 @@ async def match(args: argparse.Namespace) -> LiveState:
             summary = summarize(rows, wall_seconds, tools=tools, windows=windows)
             judge_rows = [call.model_dump(mode="json") for call in judge.calls] if judge else []
             summary["judge_calls"] = len(judge_rows)
+            metrics = {"summary": summary, "calls": rows, "judge": judge_rows, "tools": tools, "windows": windows}
+            if brain_enabled:
+                metrics["brain_metrics"] = summarize_brain(
+                    player for player in players.values() if isinstance(player, BrainPlayer))
             (output / "metrics.json").write_text(
-                json.dumps({"summary": summary, "calls": rows, "judge": judge_rows, "tools": tools, "windows": windows}, indent=2, ensure_ascii=False) + "\n",
+                json.dumps(metrics, indent=2, ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
         if rows:
