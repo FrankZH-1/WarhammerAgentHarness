@@ -343,20 +343,34 @@ def _timing(state, table, samples=120):
             "cache_hits": evaluator.cache_info().hits}
 
 
-def replay_manifest():
+def replay_manifest(paths=None):
     records = {}
-    for root in (ROOT / "tests", ROOT / "output"):
-        for path in sorted(root.rglob("*.jsonl")):
-            relative = path.relative_to(ROOT)
-            if relative.parts[0] == "output" and relative.parts[1].startswith("brain_b"):
-                continue
+    discovery = paths is None
+    if discovery:
+        paths = (str(path.relative_to(ROOT)) for root in (ROOT / "tests", ROOT / "output")
+                 for path in sorted(root.rglob("*.jsonl")))
+    for name in paths:
+        relative = Path(name)
+        if relative.is_absolute() or ".." in relative.parts or len(relative.parts) < 2:
+            continue
+        if discovery and relative.parts[0] == "output" and (
+            relative.parts[1].startswith("brain_b") or relative.parts[1] == "sessions"
+        ):
+            continue
+        path = ROOT / relative
+        if not path.is_file() or not path.resolve().is_relative_to(ROOT.resolve()):
+            continue
+        try:
             raw = path.read_bytes()
             header = json.loads(raw.splitlines()[0])
-            records[str(path.relative_to(ROOT))] = {
+            records[name] = {
                 "sha256": sha256(raw).hexdigest(), "version": header["format_version"],
                 "config_sha256": header.get("config_sha256"),
                 "final_sha256": sha256(restore(path).model_dump_json().encode()).hexdigest(),
             }
+        except (OSError, ValueError, KeyError, IndexError, TypeError):
+            if discovery:
+                raise
     return records
 
 
@@ -375,7 +389,7 @@ def run(replay_before=None):
     replay = None
     if replay_before is not None:
         before = json.loads(replay_before.read_text())
-        after = replay_manifest()
+        after = replay_manifest(before)
         differences = sorted(key for key in before.keys() | after.keys() if before.get(key) != after.get(key))
         replay = {"expected": len(before), "verified": len(after), "changed": differences}
     passed = (movement["legality"] == movement["feasible_coverage"] == 1 and movement["full_mean_inches"] <= .5

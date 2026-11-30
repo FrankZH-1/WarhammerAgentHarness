@@ -75,7 +75,17 @@ def main() -> None:
     playback.add_argument("--verify-reconnect", action="store_true")
     configure(subcommands.add_parser("match", help="play a five-round or short match"))
     configure_preflight(subcommands.add_parser("preflight", help="audit local roster and deployment inputs"))
-    args = parser.parse_args()
+    from .brain import session
+    session_parser = subcommands.add_parser("session", help="manage a local replay-backed v13 session")
+    session_parser.error = session.parser_error
+    session.configure(session_parser)
+    args, extra = parser.parse_known_args()
+    if args.mode == "session":
+        if extra:
+            session.parser_error("unrecognized arguments")
+        raise SystemExit(session.dispatch(args))
+    if extra:
+        parser.error("unrecognized arguments: " + " ".join(extra))
 
     try:
         if args.mode == "demo":
