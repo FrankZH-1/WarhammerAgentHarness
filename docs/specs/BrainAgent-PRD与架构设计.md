@@ -1,6 +1,6 @@
 # 战锤推演智能体（BrainAgent）PRD 与详细技术设计书
 
-- **文档状态**：v1.7 — **Phase B1 `✅`** · **B2a `✅`** · **B2b `✅`** · **B3a `✅ 已验收（fa4532a）`**；**Phase B3b `🧊 Frozen（已获用户付费实测授权，实网阶梯联调与配对摸底）`**；Phase B4–B5 待后续切片冻结
+- **文档状态**：v1.8 — **Phase B1 `✅` · B2a `✅` · B2b `✅` · B3a `✅` · B3b `✅ 已验收（f711b5b，全 5 切片 0 返工）`**；Phase B4–B5 待后续切片冻结与授权
 - **适用代码基线**：`tabletop-arena` `v13`（Git 根提交 `85caef7` 起；支持 AoS4 规则修订版 `v8`–`v13`，离线 B1 首验锚定 `v13`，详见 [当前工程基线](../00-project-status.md)）
 - **新增模块命名空间**：`arena/brain/`（B2a 起接入 CLI 选手标识 `--red brain` / `--blue brain`；B1 保持纯离线底座）
 - **默认模型选型**：`deepseek-flash`（服务模型 `DeepSeek-V4.1-Flash-1017`，按层动态开关 `thinking`，支持图像），L1 可选配置切换 `deepseek-v4-pro`（纯文本，不支持图像）
@@ -379,7 +379,7 @@ flowchart LR
 | **B2a · 38 窗纯引擎基线**<br>（✅ 已验收，`d24d5d5`） | `arena/brain/{compiler,player,accept_b2a}.py` + `match_cli.py` 接入 `--red/--blue brain --brain-profile pure-search`。 | **已于 2026-11-30 独立验收通过（0 返工）**：367/367 单测、48/48 回放不变、38+2 窗全覆盖、三图 6 局 4W-2L (+5.33 VP) 零非法/兜底/API。见 [B2a 验收结论](../handoffs/brain-b2a-acceptance.md)。 |
 | **B2b · 有界束搜索**<br>（✅ 已验收，`5a23d56`） | `arena/brain/search.py` + `accept_b2b.py`（深 1–2 / 宽 3、冲锋双分支、交替近战 3-ply Minimax、统一 `SearchBudget` 透传）。 | **已于 2026-11-30 独立验收通过（0 返工）**：377/377 单测、48/48 回放不变、**Phase 4 原版 8 残局 8/8 满分**、12/12 局零非法/兜底/API（对 `script` 5W-1L +20.50 VP；对 B2a 2W-4L −8.50 VP 定位移动预览截断瓶颈）。见 [B2b 验收结论](../handoffs/brain-b2b-acceptance.md)。 |
 | **B3a · L2 离线契约与硬预算**<br>（✅ 已验收，`fa4532a`） | `arena/brain/{intents,llm,operational}.py` + `player.py`/`search.py`/`match_cli.py` 扩展（全离线 Mock 客户端）。 | **已于 2026-11-30 独立验收通过（0 返工）**：390/390 单测、48/48 回放不变、并发 `BrainBudget` / 协议 / 异常降级 / 五轮 Mock 对局全绿、0 真实联网。见 [B3a 验收结论](../handoffs/brain-b3a-acceptance.md)。 |
-| **B3b · 获准 Flash 实测**<br>（🧊 `Frozen`，已获用户实测授权） | `arena/brain/accept_b3b.py` + 真实 DeepSeek V4.1 Flash 阶梯联调（纯文本 → Thinking → Thinking+PNG）与 6 局配对五轮实测。 | 详见 [§7.5 Phase B3b 冻结开工单](#b3b-freeze-order)（完整记录真实已结与未确认费用、首响/完成时延、合法 JSON 率、缓存命中率与跨单位协同日志证据）。 |
+| **B3b · 获准 Flash 实测**<br>（✅ 已验收，`f711b5b`） | `arena/brain/accept_b3b.py` + 截断/Schema 重试修补 + 真实 DeepSeek V4.1 Flash 三阶联调与配对摸底。 | **已于 2026-11-30 独立验收通过（0 返工）**：397/397 离线单测、48/48 历史回放 + 8/8 实盘回放无损复原、Brain 侧 0 非法/0 崩溃/0 兜底；对 `tool-ai` 完赛 2/2 胜 (+29.5 VP)，对 B2b 6 局 4W-2L (单局峰时仅 \$0.008–\$0.011)，归档 29 条协同证据。见 [B3b 验收结论](../handoffs/brain-b3b-acceptance.md)。 |
 | **B4 · L1 战略层与 Monitor** | `strategist.py`, `monitor.py`, `memory.py`。接入 `ChoosePriority` 双回合推演、五轮战略计划、触发冷却、版本化记忆与分层调用/费用/时延上限。 | 同种子对 B2/B3 消融；分场景分项报端到端与 P95（拆分菜单/搜索/LLM）；每方与整场费用严格不破硬上限；12 局验趋势；TTS 环回随主线 C 决策单列。 |
 | **B5 · 48 题盲测、正式联赛与复盘** | 冻结训练集与 48 题盲测集、配对联赛驱动 `league.py`、审核制离线复盘 `reflect` 与 `playbooks.json`。 | 48 题盲测 **≥ 90%**（报分项雷达）；预设样本量与置信区间的双向互换正式联赛证明 L1/L2/Search 各层正向贡献；付费编排另行授权。 |
 
@@ -519,9 +519,9 @@ flowchart LR
 
 <a id="b3b-freeze-order"></a>
 
-### 7.5 Phase B3b 冻结开工单（`Frozen（已获用户付费实测授权）`）
+### 7.5 Phase B3b 冻结开工单（✅ `已独立验收通过 · f711b5b`）
 
-> **当前状态**：🧊 **`Frozen（已对齐可开工）`** — Phase B3a 已独立验收通过（`fa4532a`），用户已明确授权 B3b 真实 DeepSeek 付费实测（实测预算无上限，但全程通过 `BrainBudget` 完整记账已确认与未确认费用），Codex 5h 额度剩余 `19.0%`（`> 10%` 安全放行）。
+> **当前状态**：✅ **`已独立验收通过（0 返工）`** — 2026-11-30 由代码端完成真实 DeepSeek V4.1 Flash 阶梯联调与配对实测（commit `f711b5b`），PM 已完成独立审计签字，详见 [brain-b3b-acceptance.md](../handoffs/brain-b3b-acceptance.md)。以下保留原冻结契约作为审计依据。
 
 1. **核心试验设计（`arena/brain/accept_b3b.py` → `output/brain_b3b/report.json`）**：
    - **阶段一 · 三阶真实 API 协议阶梯联调**（使用 `DeepSeekClient(api_key=read_api_key())` 对固定官方 v13 双 380 快照的 `move` 与 `shooting` 窗口实测）：
